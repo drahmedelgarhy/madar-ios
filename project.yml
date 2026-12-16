@@ -22,17 +22,10 @@ targets:
     sources:
       - path: Sources/Shared
       - path: Sources/MadarApp
-        excludes:
-          - "Resources/Sounds/*.wav"
     resources:
       - path: Sources/MadarApp/Resources/Assets.xcassets
       - path: Sources/MadarApp/Resources/Data
         buildPhase: resources
-      - path: Sources/MadarApp/Resources/Sounds
-        buildPhase: resources
-        optional: true
-        excludes:
-          - "*.wav"
     entitlements:
       path: Config/MadarApp.entitlements
     settings:

@@ -9,10 +9,10 @@ struct MadarProPaywallView: View {
     private var palette: MadarPalette { themeManager.palette }
 
     private let benefits: [(String, String)] = [
-        ("مكتبة الأصوات المحيطة الكاملة (6 بيئات طبيعية)", "headphones"),
+        ("جميع الثيمات الفاخرة (الأزرق الملكي، النهاري، الأوبسيديان)", "paintpalette.fill"),
         ("إملاء صوتي عربي غير محدود داخل المفكرة الآمنة", "mic.fill"),
         ("تصدير تقارير المزاج والعادات الشهرية PDF", "doc.richtext.fill"),
-        ("استمرار التطوير وإضافة جلسات تنفس وتركيز جديدة", "scope")
+        ("استمرار التطوير وإضافة جلسات تنفس وتركيز متقدمة", "scope")
     ]
 
     var body: some View {
@@ -29,7 +29,7 @@ struct MadarProPaywallView: View {
                             Text("مدار برو — Madar Pro")
                                 .font(.title2.bold())
                                 .foregroundStyle(palette.textPrimary)
-                            Text("افتح التجربة الكاملة للتركيز العميق، الأصوات المحيطة، والمفكرة الصوتية بلا قيود.")
+                            Text("افتح التجربة الكاملة للتركيز العميق، المفكرة الصوتية، وتقارير الإنجاز الشهرية.")
                                 .font(.subheadline)
                                 .foregroundStyle(palette.textSecondary)
                                 .multilineTextAlignment(.center)

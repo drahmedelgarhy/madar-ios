@@ -2,9 +2,7 @@ import SwiftUI
 
 enum FocusSubSection: String, CaseIterable, Identifiable {
     case pomodoro = "مؤقت التركيز"
-    case breathing = "التنفس"
-    case soundscapes = "الأصوات"
-    case capsule = "الكبسولة"
+    case breathing = "التنفس الموجه"
 
     var id: String { rawValue }
 }
@@ -37,10 +35,6 @@ struct FocusHubView: View {
                                 FocusTimerView()
                             case .breathing:
                                 BreathingStudioView()
-                            case .soundscapes:
-                                SoundscapesView()
-                            case .capsule:
-                                DailyAudioCapsuleCard()
                             }
                         }
                         .padding(.horizontal, 16)

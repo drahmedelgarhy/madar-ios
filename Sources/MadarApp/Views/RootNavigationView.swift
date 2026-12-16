@@ -33,7 +33,6 @@ enum MadarTab: String, CaseIterable, Identifiable {
 
 struct RootNavigationView: View {
     @Environment(ThemeManager.self) private var themeManager
-    @Environment(AmbientAudioEngine.self) private var audioEngine
     @Environment(UserProfileStore.self) private var userProfile
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.modelContext) private var modelContext

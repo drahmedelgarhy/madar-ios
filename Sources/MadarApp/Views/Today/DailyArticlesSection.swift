@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 struct DailyArticlesSection: View {
@@ -80,8 +79,6 @@ struct ArticleReaderSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let article: MadarFeedArticleItem
-    @State private var synthesizer = AVSpeechSynthesizer()
-    @State private var isSpeaking = false
 
     private var palette: MadarPalette { themeManager.palette }
 
@@ -106,17 +103,6 @@ struct ArticleReaderSheet: View {
                         Text(article.dateArabic)
                             .font(.caption)
                             .foregroundStyle(palette.textSecondary)
-
-                        Button {
-                            toggleSpeech()
-                        } label: {
-                            Label(isSpeaking ? "إيقاف القراءة الصوتية" : "الاستماع للمقال بصوت عربي", systemImage: isSpeaking ? "stop.fill" : "speaker.wave.2.fill")
-                                .font(.subheadline.bold())
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 11)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(palette.accentGold))
-                                .foregroundStyle(Color.black)
-                        }
 
                         Text(article.quickAnswerAr)
                             .font(.subheadline)
@@ -168,30 +154,6 @@ struct ArticleReaderSheet: View {
                     Button("إغلاق") { dismiss() }
                 }
             }
-            .onDisappear {
-                if synthesizer.isSpeaking {
-                    synthesizer.stopSpeaking(at: .immediate)
-                    isSpeaking = false
-                }
-            }
         }
-    }
-
-    private func toggleSpeech() {
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-            isSpeaking = false
-            return
-        }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? session.setActive(true)
-
-        let combined = ([article.titleAr, article.quickAnswerAr] + article.sections.map { "\($0.heading). \($0.body)" }).joined(separator: " ")
-        let utterance = AVSpeechUtterance(string: combined)
-        utterance.voice = AVSpeechSynthesisVoice(language: "ar-SA") ?? AVSpeechSynthesisVoice(language: "ar-EG")
-        utterance.rate = 0.48
-        synthesizer.speak(utterance)
-        isSpeaking = true
     }
 }

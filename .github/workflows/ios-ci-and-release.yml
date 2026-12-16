@@ -23,18 +23,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Synthesize ambient audio assets (.m4a)
-        run: |
-          set -euo pipefail
-          python3 scripts/generate_ambient_audio.py
-          cd Sources/MadarApp/Resources/Sounds
-          for f in *.wav; do
-            base="${f%.wav}"
-            afconvert -f m4af -d aac -b 96000 "$f" "${base}.m4a"
-            rm -f "$f"
-          done
-          ls -lh
-
       - name: Install XcodeGen and generate MadarApp.xcodeproj
         run: |
           set -euo pipefail

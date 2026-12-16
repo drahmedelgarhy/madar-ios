@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 struct PersonalDailyGuideCard: View {
@@ -8,8 +7,6 @@ struct PersonalDailyGuideCard: View {
 
     @State private var activeSignSlug: String = ""
     @State private var selectedAspect: GuideAspect = .summary
-    @State private var isSpeaking = false
-    @State private var synthesizer = AVSpeechSynthesizer()
 
     private var palette: MadarPalette { themeManager.palette }
 
@@ -128,18 +125,6 @@ struct PersonalDailyGuideCard: View {
                         .font(.caption)
                         .foregroundStyle(palette.textSecondary)
                 }
-
-                Button {
-                    toggleSpeak(guide: guide)
-                } label: {
-                    Label(isSpeaking ? "إيقاف القراءة" : "استماع لدليلك اليومي", systemImage: isSpeaking ? "stop.fill" : "speaker.wave.2.fill")
-                        .font(.caption.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(palette.surfaceElevated))
-                        .foregroundStyle(palette.accentGold)
-                }
-                .buttonStyle(.plain)
             } else {
                 Text("جارٍ تحميل دليلك اليومي...")
                     .font(.caption)
@@ -154,12 +139,6 @@ struct PersonalDailyGuideCard: View {
         }
         .onChange(of: userProfile.selectedSignSlug) { _, newValue in
             activeSignSlug = newValue
-        }
-        .onDisappear {
-            if synthesizer.isSpeaking {
-                synthesizer.stopSpeaking(at: .immediate)
-                isSpeaking = false
-            }
         }
     }
 
@@ -194,23 +173,5 @@ struct PersonalDailyGuideCard: View {
         case .finance: return guide.financeAdviceAr
         case .wellness: return guide.wellnessAdviceAr
         }
-    }
-
-    private func toggleSpeak(guide: MadarDailyGuideItem) {
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-            isSpeaking = false
-            return
-        }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? session.setActive(true)
-
-        let fullSpeech = "\(guide.archetypeLabelAr). \(guide.headlineAr). \(aspectText(for: guide)). نصيحة اليوم: \(guide.goldenTipAr)"
-        let utterance = AVSpeechUtterance(string: fullSpeech)
-        utterance.voice = AVSpeechSynthesisVoice(language: "ar-SA") ?? AVSpeechSynthesisVoice(language: "ar-EG")
-        utterance.rate = 0.48
-        synthesizer.speak(utterance)
-        isSpeaking = true
     }
 }
