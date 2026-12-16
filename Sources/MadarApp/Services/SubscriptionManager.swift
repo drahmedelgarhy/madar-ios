@@ -17,7 +17,7 @@ final class SubscriptionManager {
         !purchasedProductIDs.isEmpty
     }
 
-    private var transactionListener: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var transactionListener: Task<Void, Never>?
 
     init() {
         transactionListener = listenForTransactions()
