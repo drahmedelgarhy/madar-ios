@@ -70,6 +70,16 @@ COMMON_CSS = """
     padding: var(--screen-pad);
     display: flex; flex-direction: column; gap: var(--gap);
   }
+  .tab-bar {
+    display: flex; justify-content: space-around; align-items: center;
+    padding: 18px 14px;
+    background: rgba(11, 25, 53, 0.94);
+    border: 1px solid rgba(232,196,91,0.22);
+    border-radius: 26px;
+    margin-top: 8px;
+  }
+  .tab-item { font-size: var(--sm-size); font-weight: 700; color: #8BA0C2; }
+  .tab-item.active { color: #E8C45B; font-weight: 900; }
   .dynamic-island {
     width: var(--di-w); height: var(--di-h);
     background: #000000;
@@ -280,6 +290,16 @@ SCREENS = [
             <div class="card-title"><span>تنفس 4-7-8 بالاهتزاز الهادئ</span><span class="gold">شهيق • 4 ثوانٍ</span></div>
             <div class="muted" style="font-size:var(--sm-size); line-height:1.5;">توجيه لمسي ناعم عند كل مرحلة شهيق وزفير ليساعدك على الاسترخاء خلال دقيقة واحدة.</div>
           </div>
+          <div class="grid-2">
+            <div class="mini-card">
+              <div class="gold" style="font-size:var(--sm-size); font-weight:800;">دورات اليوم</div>
+              <div style="font-size:var(--ct-size); font-weight:900; margin-top:6px;">6 جلسات</div>
+            </div>
+            <div class="mini-card">
+              <div class="gold" style="font-size:var(--sm-size); font-weight:800;">وقت التركيز</div>
+              <div style="font-size:var(--ct-size); font-weight:900; margin-top:6px;">75 دقيقة</div>
+            </div>
+          </div>
         """
     },
     {
@@ -341,6 +361,10 @@ SCREENS = [
           <div class="card">
             <div class="card-title"><span>التقرير الشهري بصيغة PDF</span><span class="gold">جاهز للمشاركة</span></div>
             <div class="muted" style="font-size:var(--sm-size); line-height:1.55;">ملخص شامل لمتوسط طاقتك، استمرارية عاداتك اليومية، وأهم تدوينات الشهر في ملف واحد أنيق.</div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>أرشيف المفكرة (14 تدوينة)</span><span class="green">محمي محلياً</span></div>
+            <div class="muted" style="font-size:var(--sm-size); line-height:1.5;">تُحفظ جميع تدويناتك على جهازك فقط عبر SwiftData ولا تغادر هاتفك أبداً.</div>
           </div>
         """
     },
@@ -411,6 +435,13 @@ def build_html(screen, vars_css):
           <div class="pill">{screen['badge']}</div>
         </div>
         {screen['body']}
+        <div class="tab-bar">
+          <div class="tab-item {'active' if screen['id'] in ['01','02'] else ''}">اليوم</div>
+          <div class="tab-item {'active' if screen['id'] in ['03','04'] else ''}">التركيز</div>
+          <div class="tab-item {'active' if screen['id'] == '05' else ''}">المفكرة</div>
+          <div class="tab-item {'active' if screen['id'] == '06' else ''}">الشخصية</div>
+          <div class="tab-item">الإعدادات</div>
+        </div>
       </div>
     </div>
   </div>
