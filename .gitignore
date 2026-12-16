@@ -1,0 +1,16 @@
+# Xcode & generated files
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+build/
+.DS_Store
+*.p12
+*.cer
+*.mobileprovision
+*.p8
+*.ipa
+*.xcarchive
+# Generated audio loops (synthesized in CI or via scripts/generate_ambient_audio.py)
+Sources/MadarApp/Resources/Sounds/*.wav
+Sources/MadarApp/Resources/Sounds/*.m4a
+store-assets/work/
