@@ -5,10 +5,13 @@ struct SettingsView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(BiometricLockManager.self) private var lockManager
     @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Environment(UserProfileStore.self) private var userProfile
+    @Environment(DailyFeedService.self) private var dailyFeed
     @Environment(\.modelContext) private var modelContext
 
     @State private var showPaywall = false
     @State private var showResetAlert = false
+    @State private var showEditProfile = false
 
     private var palette: MadarPalette { themeManager.palette }
 
@@ -19,6 +22,7 @@ struct SettingsView: View {
 
                 ScrollView {
                     VStack(spacing: 16) {
+                        profileCard
                         subscriptionCard
                         themeCard
                         securityCard
@@ -34,6 +38,9 @@ struct SettingsView: View {
             .sheet(isPresented: $showPaywall) {
                 MadarProPaywallView()
             }
+            .sheet(isPresented: $showEditProfile) {
+                OnboardingFlowView()
+            }
             .alert("مسح جميع البيانات المحلية؟", isPresented: $showResetAlert) {
                 Button("إلغاء", role: .cancel) {}
                 Button("نعم، مسح الكل", role: .destructive) {
@@ -43,6 +50,39 @@ struct SettingsView: View {
                 Text("سيتم حذف جميع سجلات المزاج والأولويات والتدوينات المحفوظة على هذا الجهاز نهائياً.")
             }
         }
+    }
+
+    private var profileCard: some View {
+        let signLabel = MadarEncyclopediaStore.allSignOptions.first(where: { $0.slug == userProfile.selectedSignSlug })?.nameAr ?? "نمط شخصي"
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("ملفك وتاريخ الميلاد", systemImage: "person.crop.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(palette.accentGold)
+                Spacer()
+                Text(signLabel)
+                    .font(.caption.bold())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(palette.surfaceElevated))
+                    .foregroundStyle(palette.accentGold)
+            }
+            Text("تاريخ الميلاد المحفوظ: \(userProfile.birthDay) \(UserProfileStore.arabicMonths[max(0, min(11, userProfile.birthMonth - 1))]) • حالة التغذية اليومية: \(dailyFeed.lastSyncStatus)")
+                .font(.caption)
+                .foregroundStyle(palette.textSecondary)
+
+            Button {
+                showEditProfile = true
+            } label: {
+                Text("تعديل تاريخ الميلاد والأهداف")
+                    .font(.subheadline.bold())
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(palette.surfaceElevated))
+                    .foregroundStyle(palette.textPrimary)
+            }
+        }
+        .madarCard(palette)
     }
 
     private var subscriptionCard: some View {

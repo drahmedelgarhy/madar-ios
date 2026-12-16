@@ -34,12 +34,14 @@ enum MadarTab: String, CaseIterable, Identifiable {
 struct RootNavigationView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(AmbientAudioEngine.self) private var audioEngine
+    @Environment(UserProfileStore.self) private var userProfile
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.modelContext) private var modelContext
     @Query private var habits: [HabitItem]
 
     @State private var selectedTab: MadarTab? = .today
     @State private var activeTab: MadarTab = .today
+    @State private var showOnboarding = false
 
     var body: some View {
         Group {
@@ -68,6 +70,12 @@ struct RootNavigationView: View {
         }
         .onAppear {
             seedDefaultHabitsIfNeeded()
+            if !userProfile.hasCompletedOnboarding {
+                showOnboarding = true
+            }
+        }
+        .fullScreenCover(isPresented: $showOnboarding) {
+            OnboardingFlowView()
         }
     }
 

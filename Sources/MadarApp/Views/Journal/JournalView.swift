@@ -14,6 +14,8 @@ struct JournalView: View {
 
     @State private var dictationManager = SpeechDictationManager()
     @State private var selectedPromptIndex = 0
+    @State private var customDreamPrompt: String?
+    @State private var showDreamDictionary = false
     @State private var draftBody = ""
     @State private var searchText = ""
     @State private var pdfReportURL: URL?
@@ -93,19 +95,39 @@ struct JournalView: View {
     }
 
     private var unlockedContent: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                composerCard
-                reportCard
-                historySection
+        VStack(spacing: 12) {
+            Picker("الوضع", selection: $showDreamDictionary) {
+                Text("المفكرة اليومية").tag(false)
+                Text("دلالات الأحلام").tag(true)
             }
+            .pickerStyle(.segmented)
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.top, 8)
+
+            ScrollView {
+                VStack(spacing: 16) {
+                    if showDreamDictionary {
+                        DreamDictionaryView { dream in
+                            customDreamPrompt = "تأمل وتدوين حلم: \(dream.symbolAr)"
+                            if draftBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                draftBody = "رأيت في المنام (\(dream.symbolAr))، والشعور الغالب كان: "
+                            }
+                            showDreamDictionary = false
+                        }
+                    } else {
+                        composerCard
+                        reportCard
+                        historySection
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
         }
     }
 
     private var composerCard: some View {
-        let prompt = MadarSeedContent.guidedJournalPrompts[selectedPromptIndex % MadarSeedContent.guidedJournalPrompts.count]
+        let prompt = customDreamPrompt ?? MadarSeedContent.guidedJournalPrompts[selectedPromptIndex % MadarSeedContent.guidedJournalPrompts.count]
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("سؤال التأمل اليومي", systemImage: "square.and.pencil")
@@ -113,6 +135,7 @@ struct JournalView: View {
                     .foregroundStyle(palette.accentGold)
                 Spacer()
                 Button("تغيير السؤال") {
+                    customDreamPrompt = nil
                     selectedPromptIndex = (selectedPromptIndex + 1) % MadarSeedContent.guidedJournalPrompts.count
                     CoreHapticsEngine.shared.playLightTap()
                 }

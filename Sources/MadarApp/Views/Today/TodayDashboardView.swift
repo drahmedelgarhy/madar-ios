@@ -5,6 +5,8 @@ import WidgetKit
 
 struct TodayDashboardView: View {
     @Environment(ThemeManager.self) private var themeManager
+    @Environment(UserProfileStore.self) private var userProfile
+    @Environment(DailyFeedService.self) private var dailyFeed
     @Environment(\.modelContext) private var modelContext
 
     @Query(sort: \MoodEntry.date, order: .reverse) private var moods: [MoodEntry]
@@ -36,11 +38,16 @@ struct TodayDashboardView: View {
                         moodCheckInCard
                         prioritiesCard
                         habitsCard
+                        PersonalDailyGuideCard()
+                        DailyArticlesSection()
                         moodChartCard
                         affirmationStoryCard
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
+                }
+                .refreshable {
+                    await dailyFeed.refresh()
                 }
             }
             .navigationTitle("اليوم")
@@ -434,6 +441,7 @@ struct TodayDashboardView: View {
         let topPriority = todayPriorities.first(where: { !$0.isCompleted })?.title
             ?? todayPriorities.first?.title
             ?? "حدد أهم مهمة لليوم"
+        let liveGuideTip = dailyFeed.guide(for: userProfile.selectedSignSlug)?.goldenTipAr
         let snapshot = MadarWidgetSnapshot(
             todayMoodLabel: selectedMood.label,
             todayMoodScore: selectedMood.rawValue,
@@ -441,7 +449,7 @@ struct TodayDashboardView: View {
             completedPriorities: todayPriorities.filter(\.isCompleted).count,
             totalPriorities: todayPriorities.count,
             topPriorityTitle: topPriority,
-            dailyReflection: MadarSeedContent.todayAffirmation(),
+            dailyReflection: liveGuideTip ?? MadarSeedContent.todayAffirmation(),
             streakDays: maxStreak,
             updatedAt: Date()
         )
