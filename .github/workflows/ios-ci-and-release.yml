@@ -109,26 +109,26 @@ jobs:
           app_profile = os.environ["APP_PROFILE_NAME"]
           widgets_profile = os.environ["WIDGETS_PROFILE_NAME"]
 
-          # Inject manual release configs for both targets cleanly and regenerate xcodeproj
-          app_anchor = "        PRODUCT_BUNDLE_IDENTIFIER: com.madarlife.app\n"
+          # Inject manual release configs cleanly under settings.configs for both targets
+          app_anchor = "        INFOPLIST_FILE: Config/MadarApp-Info.plist\n        CODE_SIGN_STYLE: Automatic\n"
           app_insert = (
-              "        PRODUCT_BUNDLE_IDENTIFIER: com.madarlife.app\n"
-              "      configs:\n"
-              "        Release:\n"
-              "          CODE_SIGN_STYLE: Manual\n"
-              "          DEVELOPMENT_TEAM: \"3WY9H6TDR5\"\n"
-              "          CODE_SIGN_IDENTITY: \"Apple Distribution\"\n"
-              f"          PROVISIONING_PROFILE_SPECIFIER: \"{app_profile}\"\n"
+              app_anchor
+              + "      configs:\n"
+              + "        Release:\n"
+              + "          CODE_SIGN_STYLE: Manual\n"
+              + "          DEVELOPMENT_TEAM: \"3WY9H6TDR5\"\n"
+              + "          CODE_SIGN_IDENTITY: \"Apple Distribution\"\n"
+              + f"          PROVISIONING_PROFILE_SPECIFIER: \"{app_profile}\"\n"
           )
-          widgets_anchor = "        PRODUCT_BUNDLE_IDENTIFIER: com.madarlife.app.widgets\n"
+          widgets_anchor = "        INFOPLIST_FILE: Config/MadarWidgets-Info.plist\n        CODE_SIGN_STYLE: Automatic\n"
           widgets_insert = (
-              "        PRODUCT_BUNDLE_IDENTIFIER: com.madarlife.app.widgets\n"
-              "      configs:\n"
-              "        Release:\n"
-              "          CODE_SIGN_STYLE: Manual\n"
-              "          DEVELOPMENT_TEAM: \"3WY9H6TDR5\"\n"
-              "          CODE_SIGN_IDENTITY: \"Apple Distribution\"\n"
-              f"          PROVISIONING_PROFILE_SPECIFIER: \"{widgets_profile}\"\n"
+              widgets_anchor
+              + "      configs:\n"
+              + "        Release:\n"
+              + "          CODE_SIGN_STYLE: Manual\n"
+              + "          DEVELOPMENT_TEAM: \"3WY9H6TDR5\"\n"
+              + "          CODE_SIGN_IDENTITY: \"Apple Distribution\"\n"
+              + f"          PROVISIONING_PROFILE_SPECIFIER: \"{widgets_profile}\"\n"
           )
           assert app_anchor in yml and widgets_anchor in yml
           yml = yml.replace(app_anchor, app_insert, 1).replace(widgets_anchor, widgets_insert, 1)

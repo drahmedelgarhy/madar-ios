@@ -187,7 +187,7 @@ enum MadarSeedContent {
         ("شرب 8 أكواب ماء", "drop.fill"),
         ("قراءة 15 دقيقة", "book.fill"),
         ("مشي 20 دقيقة", "figure.walk"),
-        ("ساعة بدون شاشات قبل النوم", "moon.stars.fill"),
+        ("ساعة بدون شاشات قبل النوم", "moon.fill"),
         ("تنظيم مكتب العمل", "tray.full.fill")
     ]
 
