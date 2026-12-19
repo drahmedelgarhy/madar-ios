@@ -1,12 +1,12 @@
 import SwiftData
 import SwiftUI
 
-struct SettingsView: View {
+struct SettingsContentView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(BiometricLockManager.self) private var lockManager
     @Environment(SubscriptionManager.self) private var subscriptionManager
     @Environment(UserProfileStore.self) private var userProfile
-    @Environment(DailyFeedService.self) private var dailyFeed
+    @Environment(CelestialNotificationManager.self) private var notificationManager
     @Environment(\.modelContext) private var modelContext
 
     @State private var showPaywall = false
@@ -16,71 +16,60 @@ struct SettingsView: View {
     private var palette: MadarPalette { themeManager.palette }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                palette.backgroundGradient.ignoresSafeArea()
-
-                ScrollView {
-                    VStack(spacing: 16) {
-                        profileCard
-                        subscriptionCard
-                        themeCard
-                        securityCard
-                        legalCard
-                        resetCard
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                }
+        ScrollView {
+            VStack(spacing: 16) {
+                profileCard
+                subscriptionCard
+                themeCard
+                notificationsAndSecurityCard
+                legalCard
+                resetCard
             }
-            .navigationTitle("الإعدادات")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $showPaywall) {
-                MadarProPaywallView()
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+        }
+        .sheet(isPresented: $showPaywall) {
+            MadarProPaywallView()
+        }
+        .sheet(isPresented: $showEditProfile) {
+            OnboardingFlowView()
+        }
+        .alert("مسح جميع البيانات المحلية؟", isPresented: $showResetAlert) {
+            Button("إلغاء", role: .cancel) {}
+            Button("نعم، مسح الكل", role: .destructive) {
+                resetAllLocalData()
             }
-            .sheet(isPresented: $showEditProfile) {
-                OnboardingFlowView()
-            }
-            .alert("مسح جميع البيانات المحلية؟", isPresented: $showResetAlert) {
-                Button("إلغاء", role: .cancel) {}
-                Button("نعم، مسح الكل", role: .destructive) {
-                    resetAllLocalData()
-                }
-            } message: {
-                Text("سيتم حذف جميع سجلات المزاج والأولويات والتدوينات المحفوظة على هذا الجهاز نهائياً.")
-            }
+        } message: {
+            Text("سيتم حذف جميع سجلات المزاج والأولويات والتدوينات وسجل الرصد المحفوظة على هذا الجهاز نهائياً.")
         }
     }
 
     private var profileCard: some View {
-        let signLabel = MadarEncyclopediaStore.allSignOptions.first(where: { $0.slug == userProfile.selectedSignSlug })?.nameAr ?? "نمط شخصي"
-        return VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("ملفك وتاريخ الميلاد", systemImage: "person.crop.circle.fill")
+                Label("ملفك ومدينة الرصد", systemImage: "location.circle.fill")
                     .font(.headline)
                     .foregroundStyle(palette.accentGold)
                 Spacer()
-                Text(signLabel)
+                Text(userProfile.selectedCityName)
                     .font(.caption.bold())
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .background(Capsule().fill(palette.surfaceElevated))
                     .foregroundStyle(palette.accentGold)
             }
-            Text("تاريخ الميلاد المحفوظ: \(userProfile.birthDay) \(UserProfileStore.arabicMonths[max(0, min(11, userProfile.birthMonth - 1))]) • حالة التغذية اليومية: \(dailyFeed.lastSyncStatus)")
+            Text("تُستخدم مدينتك لتخصيص عنوان خريطة السماء وتنبيهات الظواهر الفلكية.")
                 .font(.caption)
                 .foregroundStyle(palette.textSecondary)
 
-            Button {
+            Button("تعديل المدينة والأهداف اليومية") {
                 showEditProfile = true
-            } label: {
-                Text("تعديل تاريخ الميلاد والأهداف")
-                    .font(.subheadline.bold())
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(palette.surfaceElevated))
-                    .foregroundStyle(palette.textPrimary)
             }
+            .font(.subheadline.bold())
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 12).fill(palette.surfaceElevated))
+            .foregroundStyle(palette.textPrimary)
         }
         .madarCard(palette)
     }
@@ -101,8 +90,8 @@ struct SettingsView: View {
             }
 
             Text(subscriptionManager.isPro
-                 ? "جميع الثيمات الفاخرة، الإملاء الصوتي غير المحدود، وتقارير PDF متاحة لك."
-                 : "استمتع بالميزات الأساسية مجاناً، أو قم بالترقية لفتح التقارير الشهرية والإملاء غير المحدود.")
+                 ? "جميع أصوات النوم الـ 8، دمج الطبقات غير المحدود، الإملاء الصوتي غير المحدود، وتقارير PDF متاحة لك."
+                 : "استمتع بالمزايا الأساسية مجاناً، أو قم بالترقية لفتح كامل ميكسر أصوات النوم وتقارير PDF والإملاء غير المحدود.")
                 .font(.caption)
                 .foregroundStyle(palette.textSecondary)
 
@@ -166,12 +155,31 @@ struct SettingsView: View {
         .madarCard(palette)
     }
 
-    private var securityCard: some View {
+    private var notificationsAndSecurityCard: some View {
         @Bindable var bindLock = lockManager
-        return VStack(alignment: .leading, spacing: 10) {
-            Label("الخصوصية والحماية", systemImage: "lock.shield.fill")
+        return VStack(alignment: .leading, spacing: 12) {
+            Label("التنبيهات والخصوصية", systemImage: "lock.shield.fill")
                 .font(.headline)
                 .foregroundStyle(palette.textPrimary)
+
+            Toggle(
+                isOn: Binding(
+                    get: { notificationManager.isDailyFocusReminderEnabled },
+                    set: { newVal in
+                        Task { await notificationManager.toggleDailyFocusReminder(enabled: newVal) }
+                    }
+                )
+            ) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("تذكير التركيز الصباحي (9:00 ص)")
+                        .font(.subheadline)
+                        .foregroundStyle(palette.textPrimary)
+                    Text("إشعار محلي يومي لتسجيل مزاجك وأولوياتك.")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
+                }
+            }
+            .tint(palette.accentGold)
 
             Toggle(isOn: $bindLock.isLockEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -194,40 +202,26 @@ struct SettingsView: View {
                 .font(.headline)
                 .foregroundStyle(palette.textPrimary)
 
-            Text("تطبيق «مدار» أداة شخصية لتنظيم اليوم والتركيز والرفاه العام، ولا يقدّم تشخيصاً أو علاجاً طبياً أو نفسياً.")
+            Text("تطبيق «مدار» أداة شخصية لتنظيم اليوم والتركيز والاسترخاء ومتابعة الظواهر الفلكية العلمية، ولا يقدّم تشخيصاً أو علاجاً طبياً.")
                 .font(.caption)
                 .foregroundStyle(palette.textSecondary)
 
             Divider().overlay(palette.border)
 
             Link(destination: URL(string: "https://drahmedelgarhy.github.io/madar-ios/privacy.html")!) {
-                HStack {
-                    Text("سياسة الخصوصية")
-                    Spacer()
-                    Image(systemName: "arrow.up.left")
-                }
-                .font(.subheadline)
-                .foregroundStyle(palette.accentBlue)
+                HStack { Text("سياسة الخصوصية"); Spacer(); Image(systemName: "arrow.up.left") }
+                    .font(.subheadline)
+                    .foregroundStyle(palette.accentBlue)
             }
-
             Link(destination: URL(string: "https://drahmedelgarhy.github.io/madar-ios/terms.html")!) {
-                HStack {
-                    Text("شروط الاستخدام")
-                    Spacer()
-                    Image(systemName: "arrow.up.left")
-                }
-                .font(.subheadline)
-                .foregroundStyle(palette.accentBlue)
+                HStack { Text("شروط الاستخدام"); Spacer(); Image(systemName: "arrow.up.left") }
+                    .font(.subheadline)
+                    .foregroundStyle(palette.accentBlue)
             }
-
             Link(destination: URL(string: "https://drahmedelgarhy.github.io/madar-ios/support.html")!) {
-                HStack {
-                    Text("الدعم والمساعدة")
-                    Spacer()
-                    Image(systemName: "arrow.up.left")
-                }
-                .font(.subheadline)
-                .foregroundStyle(palette.accentBlue)
+                HStack { Text("الدعم والمساعدة"); Spacer(); Image(systemName: "arrow.up.left") }
+                    .font(.subheadline)
+                    .foregroundStyle(palette.accentBlue)
             }
         }
         .madarCard(palette)
@@ -252,6 +246,8 @@ struct SettingsView: View {
         try? modelContext.delete(model: JournalEntry.self)
         try? modelContext.delete(model: PersonalityResult.self)
         try? modelContext.delete(model: PollVoteRecord.self)
+        try? modelContext.delete(model: SavedSoundMix.self)
+        try? modelContext.delete(model: SkyObservationEntry.self)
         CoreHapticsEngine.shared.playSuccessTap()
     }
 }

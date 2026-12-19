@@ -10,7 +10,6 @@ build/
 *.p8
 *.ipa
 *.xcarchive
-# Generated audio loops (synthesized in CI or via scripts/generate_ambient_audio.py)
+# Generated raw audio (real mastered .m4a loops are committed cleanly)
 Sources/MadarApp/Resources/Sounds/*.wav
-Sources/MadarApp/Resources/Sounds/*.m4a
 store-assets/work/

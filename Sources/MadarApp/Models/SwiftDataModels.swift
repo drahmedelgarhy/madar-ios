@@ -152,6 +152,52 @@ final class PollVoteRecord {
     }
 }
 
+@Model
+final class SavedSoundMix {
+    var id: UUID
+    var name: String
+    var trackVolumesJSON: String
+    var createdAt: Date
+
+    init(id: UUID = UUID(), name: String, trackVolumesJSON: String, createdAt: Date = Date()) {
+        self.id = id
+        self.name = name
+        self.trackVolumesJSON = trackVolumesJSON
+        self.createdAt = createdAt
+    }
+
+    func decodedVolumes() -> [String: Float] {
+        guard let data = trackVolumesJSON.data(using: .utf8),
+              let dict = try? JSONDecoder().decode([String: Float].self, from: data) else {
+            return [:]
+        }
+        return dict
+    }
+}
+
+@Model
+final class SkyObservationEntry {
+    var id: UUID
+    var createdAt: Date
+    var targetName: String
+    var skyClarityRating: Int // 1...5
+    var notes: String
+
+    init(
+        id: UUID = UUID(),
+        createdAt: Date = Date(),
+        targetName: String,
+        skyClarityRating: Int = 4,
+        notes: String = ""
+    ) {
+        self.id = id
+        self.createdAt = createdAt
+        self.targetName = targetName
+        self.skyClarityRating = skyClarityRating
+        self.notes = notes
+    }
+}
+
 enum MoodOption: Int, CaseIterable, Identifiable {
     case calm = 5
     case motivated = 4

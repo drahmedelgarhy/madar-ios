@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum FocusSubSection: String, CaseIterable, Identifiable {
+    case sleep = "أصوات النوم"
     case pomodoro = "مؤقت التركيز"
     case breathing = "التنفس الموجه"
 
@@ -9,7 +10,7 @@ enum FocusSubSection: String, CaseIterable, Identifiable {
 
 struct FocusHubView: View {
     @Environment(ThemeManager.self) private var themeManager
-    @State private var section: FocusSubSection = .pomodoro
+    @State private var section: FocusSubSection = .sleep
 
     private var palette: MadarPalette { themeManager.palette }
 
@@ -31,6 +32,8 @@ struct FocusHubView: View {
                     ScrollView {
                         VStack(spacing: 16) {
                             switch section {
+                            case .sleep:
+                                SleepMixerView()
                             case .pomodoro:
                                 FocusTimerView()
                             case .breathing:
@@ -42,7 +45,7 @@ struct FocusHubView: View {
                     }
                 }
             }
-            .navigationTitle("التركيز والهدوء")
+            .navigationTitle("النوم والتركيز")
             .navigationBarTitleDisplayMode(.inline)
         }
     }

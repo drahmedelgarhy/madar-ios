@@ -9,6 +9,11 @@ public struct MadarWidgetSnapshot: Codable, Equatable, Sendable {
     public var topPriorityTitle: String
     public var dailyReflection: String
     public var streakDays: Int
+    public var moonPhaseName: String
+    public var moonIlluminationPercent: Int
+    public var nextEventTitle: String
+    public var nextEventDateLabel: String
+    public var activeSleepMixLabel: String
     public var updatedAt: Date
 
     public init(
@@ -20,6 +25,11 @@ public struct MadarWidgetSnapshot: Codable, Equatable, Sendable {
         topPriorityTitle: String = "إنجاز المهمة الأهم خلال الصباح",
         dailyReflection: String = "خطوة صغيرة ثابتة كل يوم تصنع فارقاً هادئاً في نهاية الأسبوع.",
         streakDays: Int = 1,
+        moonPhaseName: String = "أحدب متزايد",
+        moonIlluminationPercent: Int = 78,
+        nextEventTitle: String = "البدر المكتمل لشهر ديسمبر",
+        nextEventDateLabel: String = "24 ديسمبر 2026",
+        activeSleepMixLabel: String = "جاهز للتشغيل",
         updatedAt: Date = Date()
     ) {
         self.todayMoodLabel = todayMoodLabel
@@ -30,6 +40,11 @@ public struct MadarWidgetSnapshot: Codable, Equatable, Sendable {
         self.topPriorityTitle = topPriorityTitle
         self.dailyReflection = dailyReflection
         self.streakDays = streakDays
+        self.moonPhaseName = moonPhaseName
+        self.moonIlluminationPercent = moonIlluminationPercent
+        self.nextEventTitle = nextEventTitle
+        self.nextEventDateLabel = nextEventDateLabel
+        self.activeSleepMixLabel = activeSleepMixLabel
         self.updatedAt = updatedAt
     }
 
@@ -38,7 +53,7 @@ public struct MadarWidgetSnapshot: Codable, Equatable, Sendable {
 
 public enum AppGroupStore {
     public static let suiteName = "group.com.madarlife.app"
-    private static let snapshotKey = "madar.widget.snapshot.v1"
+    private static let snapshotKey = "madar.widget.snapshot.v2"
 
     private static var sharedDefaults: UserDefaults {
         UserDefaults(suiteName: suiteName) ?? .standard
@@ -54,7 +69,14 @@ public enum AppGroupStore {
     public static func loadSnapshot() -> MadarWidgetSnapshot {
         guard let data = sharedDefaults.data(forKey: snapshotKey),
               let decoded = try? JSONDecoder().decode(MadarWidgetSnapshot.self, from: data) else {
-            return .placeholder
+            let moon = AstronomyEngine.lunarTelemetry()
+            let nextEv = AstronomyEngine.nextEvent()
+            return MadarWidgetSnapshot(
+                moonPhaseName: moon.phaseNameAr,
+                moonIlluminationPercent: moon.illuminationPercent,
+                nextEventTitle: nextEv.titleAr,
+                nextEventDateLabel: nextEv.displayDateAr
+            )
         }
         return decoded
     }

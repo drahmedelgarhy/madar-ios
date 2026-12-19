@@ -3,30 +3,30 @@ import SwiftUI
 
 enum MadarTab: String, CaseIterable, Identifiable {
     case today
+    case sky
     case focus
     case journal
-    case personality
-    case settings
+    case more
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .today: return "اليوم"
-        case .focus: return "التركيز"
+        case .sky: return "السماء"
+        case .focus: return "النوم والتركيز"
         case .journal: return "المفكرة"
-        case .personality: return "الشخصية"
-        case .settings: return "الإعدادات"
+        case .more: return "المزيد"
         }
     }
 
     var iconName: String {
         switch self {
         case .today: return "sun.max.fill"
-        case .focus: return "scope"
+        case .sky: return "moon.fill"
+        case .focus: return "headphones"
         case .journal: return "book.closed.fill"
-        case .personality: return "person.2.fill"
-        case .settings: return "slider.horizontal.3"
+        case .more: return "square.grid.2x2.fill"
         }
     }
 }
@@ -83,14 +83,14 @@ struct RootNavigationView: View {
         switch tab {
         case .today:
             TodayDashboardView()
+        case .sky:
+            SkySpaceHubView()
         case .focus:
             FocusHubView()
         case .journal:
             JournalView()
-        case .personality:
-            PersonalityHubView()
-        case .settings:
-            SettingsView()
+        case .more:
+            MoreHubView()
         }
     }
 
@@ -100,6 +100,39 @@ struct RootNavigationView: View {
             modelContext.insert(
                 HabitItem(title: item.0, iconName: item.1, streakCount: 0, sortOrder: index)
             )
+        }
+    }
+}
+
+struct MoreHubView: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @State private var section = 0
+
+    private var palette: MadarPalette { themeManager.palette }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                palette.backgroundGradient.ignoresSafeArea()
+
+                VStack(spacing: 12) {
+                    Picker("القسم", selection: $section) {
+                        Text("الشخصية والأكاديمية").tag(0)
+                        Text("الإعدادات والاشتراك").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+
+                    if section == 0 {
+                        PersonalityHubContentView()
+                    } else {
+                        SettingsContentView()
+                    }
+                }
+            }
+            .navigationTitle("المزيد")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

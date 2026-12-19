@@ -24,7 +24,7 @@ targets:
       - path: Sources/MadarApp
     resources:
       - path: Sources/MadarApp/Resources/Assets.xcassets
-      - path: Sources/MadarApp/Resources/Data
+      - path: Sources/MadarApp/Resources/Sounds
         buildPhase: resources
     entitlements:
       path: Config/MadarApp.entitlements

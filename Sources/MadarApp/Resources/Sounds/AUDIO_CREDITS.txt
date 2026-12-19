@@ -1,0 +1,10 @@
+Madar Sleep Sound Library — Verified Sources & Licenses
+========================================================
+rain.m4a        | Real field recording (Public domain) — File:Listening to Raindrops (1035382 - heavy loop).mp3 (Wikimedia Commons)
+train.m4a       | Real field recording (CC0) — File:The Jacobite steam train - 2026-09-06.ogg (Wikimedia Commons)
+fireplace.m4a   | Real field recording (Public domain) — File:Dry grass burning in open fireplace.ogg (Wikimedia Commons)
+ocean.m4a       | Studio-filtered warm ocean surf bed (FFmpeg, lowpass/tremolo brown acoustic bed) — CC0 / Original
+fan.m4a         | Studio-filtered warm electric fan hum (FFmpeg, 55-340Hz acoustic bed) — CC0 / Original
+ship_engine.m4a | Studio-filtered deep ship cabin rumble (FFmpeg, 28-150Hz acoustic bed) — CC0 / Original
+white_noise.m4a | Studio band-limited warm White Noise (FFmpeg, 110Hz-4.8kHz) — CC0 / Original
+pink_noise.m4a  | Studio band-limited warm Pink Noise (FFmpeg, 65Hz-3.2kHz) — CC0 / Original

@@ -6,7 +6,7 @@ import WidgetKit
 struct TodayDashboardView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(UserProfileStore.self) private var userProfile
-    @Environment(DailyFeedService.self) private var dailyFeed
+    @Environment(SleepSoundMixerEngine.self) private var sleepMixer
     @Environment(\.modelContext) private var modelContext
 
     @Query(sort: \MoodEntry.date, order: .reverse) private var moods: [MoodEntry]
@@ -34,20 +34,16 @@ struct TodayDashboardView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         headerSection
+                        moonSkySummaryCard
                         morningRoutineBanner
                         moodCheckInCard
                         prioritiesCard
                         habitsCard
-                        PersonalDailyGuideCard()
-                        DailyArticlesSection()
                         moodChartCard
                         affirmationStoryCard
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                }
-                .refreshable {
-                    await dailyFeed.refresh()
                 }
             }
             .navigationTitle("اليوم")
@@ -96,6 +92,28 @@ struct TodayDashboardView: View {
             .background(Capsule().fill(palette.surfaceElevated))
             .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
         }
+    }
+
+    private var moonSkySummaryCard: some View {
+        let moon = AstronomyEngine.lunarTelemetry()
+        let nextEv = AstronomyEngine.nextEvent()
+        return HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("لوحة السماء والقمر • \(userProfile.selectedCityName)")
+                    .font(.caption.bold())
+                    .foregroundStyle(palette.accentGold)
+                Text("\(moon.phaseNameAr) • إضاءة \(moon.illuminationPercent)%")
+                    .font(.headline)
+                    .foregroundStyle(palette.textPrimary)
+                Text("الحدث القادم: \(nextEv.titleAr) (\(nextEv.displayDateAr))")
+                    .font(.caption2)
+                    .foregroundStyle(palette.textSecondary)
+                    .lineLimit(2)
+            }
+            Spacer()
+            MoonDiscView(phaseFraction: moon.phaseFraction, size: 64)
+        }
+        .madarCard(palette)
     }
 
     private var morningRoutineBanner: some View {
@@ -441,7 +459,8 @@ struct TodayDashboardView: View {
         let topPriority = todayPriorities.first(where: { !$0.isCompleted })?.title
             ?? todayPriorities.first?.title
             ?? "حدد أهم مهمة لليوم"
-        let liveGuideTip = dailyFeed.guide(for: userProfile.selectedSignSlug)?.goldenTipAr
+        let moon = AstronomyEngine.lunarTelemetry()
+        let nextEv = AstronomyEngine.nextEvent()
         let snapshot = MadarWidgetSnapshot(
             todayMoodLabel: selectedMood.label,
             todayMoodScore: selectedMood.rawValue,
@@ -449,8 +468,13 @@ struct TodayDashboardView: View {
             completedPriorities: todayPriorities.filter(\.isCompleted).count,
             totalPriorities: todayPriorities.count,
             topPriorityTitle: topPriority,
-            dailyReflection: liveGuideTip ?? MadarSeedContent.todayAffirmation(),
+            dailyReflection: MadarSeedContent.todayAffirmation(),
             streakDays: maxStreak,
+            moonPhaseName: moon.phaseNameAr,
+            moonIlluminationPercent: moon.illuminationPercent,
+            nextEventTitle: nextEv.titleAr,
+            nextEventDateLabel: nextEv.displayDateAr,
+            activeSleepMixLabel: sleepMixer.activeSummaryLabel,
             updatedAt: Date()
         )
         AppGroupStore.saveSnapshot(snapshot)

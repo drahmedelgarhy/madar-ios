@@ -7,8 +7,9 @@ struct MadarApp: App {
     @State private var subscriptionManager = SubscriptionManager()
     @State private var lockManager = BiometricLockManager()
     @State private var userProfile = UserProfileStore()
-    @State private var encyclopedia = MadarEncyclopediaStore()
-    @State private var dailyFeed = DailyFeedService()
+    @State private var sleepMixer = SleepSoundMixerEngine()
+    @State private var nasaService = NasaApodService()
+    @State private var notificationManager = CelestialNotificationManager()
 
     var body: some Scene {
         WindowGroup {
@@ -17,8 +18,9 @@ struct MadarApp: App {
                 .environment(subscriptionManager)
                 .environment(lockManager)
                 .environment(userProfile)
-                .environment(encyclopedia)
-                .environment(dailyFeed)
+                .environment(sleepMixer)
+                .environment(nasaService)
+                .environment(notificationManager)
                 .environment(\.layoutDirection, .rightToLeft)
                 .preferredColorScheme(themeManager.preferredColorScheme)
         }
@@ -28,7 +30,9 @@ struct MadarApp: App {
             HabitItem.self,
             JournalEntry.self,
             PersonalityResult.self,
-            PollVoteRecord.self
+            PollVoteRecord.self,
+            SavedSoundMix.self,
+            SkyObservationEntry.self
         ])
     }
 }

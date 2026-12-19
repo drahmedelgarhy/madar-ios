@@ -3,21 +3,14 @@ import SwiftUI
 struct OnboardingFlowView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(UserProfileStore.self) private var userProfile
-    @Environment(MadarEncyclopediaStore.self) private var encyclopedia
     @Environment(\.dismiss) private var dismiss
 
     @State private var step = 1
-    @State private var draftMonth: Int = 1
-    @State private var draftDay: Int = 1
-    @State private var selectedGoals: Set<String> = ["رفع التركيز العميق", "تنظيم المزاج والطاقة"]
-    @State private var isInitializedFromProfile = false
+    @State private var selectedCity = "القاهرة"
+    @State private var selectedGoals: Set<String> = ["النوم العميق وأصوات الاسترخاء", "متابعة القمر والظواهر الفلكية"]
+    @State private var didInit = false
 
     private var palette: MadarPalette { themeManager.palette }
-
-    private var matchedBirthday: BirthdayProfileItem? {
-        let key = String(format: "%02d-%02d", draftMonth, draftDay)
-        return encyclopedia.birthdayProfile(mmdd: key)
-    }
 
     var body: some View {
         NavigationStack {
@@ -35,7 +28,7 @@ struct OnboardingFlowView: View {
                             if step == 1 {
                                 welcomeStep
                             } else if step == 2 {
-                                birthDateStep
+                                cityStep
                             } else {
                                 goalsStep
                             }
@@ -85,117 +78,65 @@ struct OnboardingFlowView: View {
                 }
             }
             .onAppear {
-                guard !isInitializedFromProfile else { return }
-                draftMonth = userProfile.birthMonth
-                draftDay = userProfile.birthDay
+                guard !didInit else { return }
+                selectedCity = userProfile.selectedCityName
                 selectedGoals = Set(userProfile.focusGoals)
-                isInitializedFromProfile = true
+                didInit = true
             }
         }
     }
 
     private var welcomeStep: some View {
         VStack(spacing: 18) {
-            ZStack {
-                Circle()
-                    .stroke(palette.accentGold.opacity(0.35), lineWidth: 2)
-                    .frame(width: 112, height: 112)
-                Circle()
-                    .fill(palette.surfaceElevated)
-                    .frame(width: 92, height: 92)
-                Image(systemName: "scope")
-                    .font(.system(size: 40))
-                    .foregroundStyle(palette.accentGold)
-            }
-            .padding(.top, 12)
+            MoonDiscView(phaseFraction: AstronomyEngine.lunarTelemetry().phaseFraction, size: 110)
+                .padding(.top, 12)
 
             Text("أهلاً بك في مدار")
                 .font(.largeTitle.bold())
                 .foregroundStyle(palette.textPrimary)
 
-            Text("مساحتك اليومية للتركيز العميق، تنظيم المزاج، قراءة دليلك الشخصي المتجدد، والمفكرة المحمية بخصوصية كاملة.")
+            Text("رفيقك اليومي للتركيز العميق، النوم الهادئ بميكسر الأصوات الطبيعية، ومتابعة القمر والظواهر الفلكية العلمية.")
                 .font(.body)
                 .foregroundStyle(palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
 
             VStack(alignment: .leading, spacing: 12) {
-                featureHighlight("sun.max.fill", "متابعة المزاج والأولويات + ويدجت تفاعلي")
-                featureHighlight("timer", "مؤقت التركيز على Dynamic Island وجلسات التنفس")
-                featureHighlight("calendar.badge.clock", "دليلك الشخصي المتجدد يومياً وموسوعة مواليد 366 يوماً")
-                featureHighlight("lock.shield.fill", "مفكرة صوتية بقفل Face ID وموسوعة دلالات الأحلام")
+                featureHighlight("moon.fill", "خريطة السماء الليلية وأطوار القمر وصورة NASA اليومية")
+                featureHighlight("headphones", "ميكسر أصوات النوم الحقيقية (المروحة، القطار، البحر، المطر)")
+                featureHighlight("timer", "مؤقت التركيز على Dynamic Island وجلسات التنفس الموجه")
+                featureHighlight("lock.shield.fill", "مفكرة يومية بقفل Face ID وسجل الرصد الليلي وتقارير PDF")
             }
             .madarCard(palette)
         }
     }
 
-    private var birthDateStep: some View {
+    private var cityStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("خصّص دليلك الشخصي")
+            Text("اختر مدينتك لخريطة السماء")
                 .font(.title2.bold())
                 .foregroundStyle(palette.textPrimary)
 
-            Text("اختر يوم وشهر ميلادك ليُظهر لك مدار ملف شخصيتك من موسوعة الـ 366 يوماً ودليلك اليومي تلقائياً.")
+            Text("تساعدنا مدينتك في عرض عنوان لوحة الرصد الفلكية ومواعيد الظواهر السماوية بشكل منظم.")
                 .font(.subheadline)
                 .foregroundStyle(palette.textSecondary)
 
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("الشهر")
-                        .font(.caption.bold())
-                        .foregroundStyle(palette.accentGold)
-                    Picker("الشهر", selection: $draftMonth) {
-                        ForEach(1...12, id: \.self) { m in
-                            Text(UserProfileStore.arabicMonths[m - 1]).tag(m)
-                        }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                ForEach(UserProfileStore.availableCities, id: \.self) { city in
+                    let active = selectedCity == city
+                    Button {
+                        selectedCity = city
+                        CoreHapticsEngine.shared.playLightTap()
+                    } label: {
+                        Text(city)
+                            .font(.subheadline.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(active ? palette.accentGold : palette.surfaceElevated))
+                            .foregroundStyle(active ? Color.black : palette.textPrimary)
                     }
-                    .pickerStyle(.wheel)
-                    .frame(height: 130)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(palette.surfaceElevated))
-                    .onChange(of: draftMonth) { _, newMonth in
-                        let maxDay = UserProfileStore.daysCount(forMonth: newMonth)
-                        if draftDay > maxDay { draftDay = maxDay }
-                    }
+                    .buttonStyle(.plain)
                 }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("اليوم")
-                        .font(.caption.bold())
-                        .foregroundStyle(palette.accentGold)
-                    Picker("اليوم", selection: $draftDay) {
-                        ForEach(1...UserProfileStore.daysCount(forMonth: draftMonth), id: \.self) { d in
-                            Text("\(d)").tag(d)
-                        }
-                    }
-                    .pickerStyle(.wheel)
-                    .frame(height: 130)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(palette.surfaceElevated))
-                }
-            }
-
-            if let matchedBirthday {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("مواليد \(matchedBirthday.arabicDateLabel)")
-                            .font(.headline)
-                            .foregroundStyle(palette.accentGold)
-                        Spacer()
-                        Text(matchedBirthday.signNameAr)
-                            .font(.caption.bold())
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill(palette.surfaceElevated))
-                            .foregroundStyle(palette.textPrimary)
-                    }
-                    Text(matchedBirthday.archetypeTitleAr)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(palette.textPrimary)
-                    Text(matchedBirthday.personalitySummaryAr)
-                        .font(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                        .lineSpacing(4)
-                }
-                .madarCard(palette)
             }
         }
     }
@@ -205,10 +146,6 @@ struct OnboardingFlowView: View {
             Text("ما أولوياتك في مدار؟")
                 .font(.title2.bold())
                 .foregroundStyle(palette.textPrimary)
-
-            Text("اختر المجالات التي تود التركيز عليها يومياً:")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
 
             ForEach(UserProfileStore.availableGoals, id: \.self) { goal in
                 let isSelected = selectedGoals.contains(goal)
@@ -229,10 +166,7 @@ struct OnboardingFlowView: View {
                         Spacer()
                     }
                     .padding(14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(isSelected ? palette.accentGold : palette.surfaceElevated)
-                    )
+                    .background(RoundedRectangle(cornerRadius: 14).fill(isSelected ? palette.accentGold : palette.surfaceElevated))
                     .foregroundStyle(isSelected ? Color.black : palette.textPrimary)
                 }
                 .buttonStyle(.plain)
@@ -253,8 +187,7 @@ struct OnboardingFlowView: View {
     }
 
     private func saveAndFinish() {
-        userProfile.birthMonth = draftMonth
-        userProfile.birthDay = draftDay
+        userProfile.selectedCityName = selectedCity
         userProfile.focusGoals = Array(selectedGoals)
         userProfile.hasCompletedOnboarding = true
         CoreHapticsEngine.shared.playSuccessTap()

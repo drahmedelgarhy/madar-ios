@@ -11,11 +11,14 @@ struct JournalView: View {
     @Query(sort: \MoodEntry.date, order: .reverse) private var moods: [MoodEntry]
     @Query(sort: \HabitItem.sortOrder, order: .forward) private var habits: [HabitItem]
     @Query(sort: \PersonalityResult.createdAt, order: .reverse) private var personalityResults: [PersonalityResult]
+    @Query(sort: \SkyObservationEntry.createdAt, order: .reverse) private var observations: [SkyObservationEntry]
 
     @State private var dictationManager = SpeechDictationManager()
     @State private var selectedPromptIndex = 0
-    @State private var customDreamPrompt: String?
-    @State private var showDreamDictionary = false
+    @State private var showSkyLog = false
+    @State private var obsTarget = "القمر والمشتري"
+    @State private var obsNotes = ""
+    @State private var obsClarity: Double = 4
     @State private var draftBody = ""
     @State private var searchText = ""
     @State private var pdfReportURL: URL?
@@ -96,9 +99,9 @@ struct JournalView: View {
 
     private var unlockedContent: some View {
         VStack(spacing: 12) {
-            Picker("الوضع", selection: $showDreamDictionary) {
+            Picker("الوضع", selection: $showSkyLog) {
                 Text("المفكرة اليومية").tag(false)
-                Text("دلالات الأحلام").tag(true)
+                Text("سجل الرصد الليلي").tag(true)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
@@ -106,14 +109,8 @@ struct JournalView: View {
 
             ScrollView {
                 VStack(spacing: 16) {
-                    if showDreamDictionary {
-                        DreamDictionaryView { dream in
-                            customDreamPrompt = "تأمل وتدوين حلم: \(dream.symbolAr)"
-                            if draftBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                draftBody = "رأيت في المنام (\(dream.symbolAr))، والشعور الغالب كان: "
-                            }
-                            showDreamDictionary = false
-                        }
+                    if showSkyLog {
+                        skyObservationLogSection
                     } else {
                         composerCard
                         reportCard
@@ -126,8 +123,77 @@ struct JournalView: View {
         }
     }
 
+    private var skyObservationLogSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("تسجيل مشاهدة فلكية جديدة", systemImage: "binoculars.fill")
+                    .font(.headline)
+                    .foregroundStyle(palette.accentGold)
+                TextField("الجرم أو الظاهرة (مثلاً: بدر ديسمبر، المشتري، شهب)", text: $obsTarget)
+                    .textFieldStyle(.plain)
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(palette.surfaceElevated))
+                    .foregroundStyle(palette.textPrimary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("صفاء السماء: \(Int(obsClarity)) / 5")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                    Slider(value: $obsClarity, in: 1...5, step: 1)
+                        .tint(palette.accentGold)
+                }
+                TextField("ملاحظات الرصد...", text: $obsNotes)
+                    .textFieldStyle(.plain)
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(palette.surfaceElevated))
+                    .foregroundStyle(palette.textPrimary)
+                Button("حفظ في سجل الرصد") {
+                    let clean = obsTarget.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !clean.isEmpty else { return }
+                    modelContext.insert(SkyObservationEntry(targetName: clean, skyClarityRating: Int(obsClarity), notes: obsNotes))
+                    obsNotes = ""
+                    CoreHapticsEngine.shared.playSuccessTap()
+                }
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .background(RoundedRectangle(cornerRadius: 12).fill(palette.accentGold))
+                .foregroundStyle(Color.black)
+            }
+            .madarCard(palette)
+
+            if observations.isEmpty {
+                Text("لم تسجّل مشاهدات فلكية بعد. وثّق أول رصد لك للقمر أو الكواكب الليلة!")
+                    .font(.caption)
+                    .foregroundStyle(palette.textSecondary)
+            } else {
+                ForEach(observations) { item in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(item.targetName)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(palette.accentGold)
+                            Spacer()
+                            Text("صفاء \(item.skyClarityRating)/5")
+                                .font(.caption2.bold())
+                                .foregroundStyle(palette.successGreen)
+                        }
+                        if !item.notes.isEmpty {
+                            Text(item.notes)
+                                .font(.caption)
+                                .foregroundStyle(palette.textPrimary)
+                        }
+                        Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption2)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    .madarCard(palette)
+                }
+            }
+        }
+    }
+
     private var composerCard: some View {
-        let prompt = customDreamPrompt ?? MadarSeedContent.guidedJournalPrompts[selectedPromptIndex % MadarSeedContent.guidedJournalPrompts.count]
+        let prompt = MadarSeedContent.guidedJournalPrompts[selectedPromptIndex % MadarSeedContent.guidedJournalPrompts.count]
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("سؤال التأمل اليومي", systemImage: "square.and.pencil")
@@ -135,7 +201,6 @@ struct JournalView: View {
                     .foregroundStyle(palette.accentGold)
                 Spacer()
                 Button("تغيير السؤال") {
-                    customDreamPrompt = nil
                     selectedPromptIndex = (selectedPromptIndex + 1) % MadarSeedContent.guidedJournalPrompts.count
                     CoreHapticsEngine.shared.playLightTap()
                 }
