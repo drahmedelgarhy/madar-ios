@@ -103,7 +103,7 @@ struct OnboardingFlowView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 featureHighlight("moon.fill", "خريطة السماء الليلية وأطوار القمر وصورة NASA اليومية")
-                featureHighlight("headphones", "ميكسر أصوات النوم الحقيقية (المروحة، القطار، البحر، المطر)")
+                featureHighlight("headphones", "مكتبة 20 صوتاً للنوم العميق (المطر، بابور الجاز، الغسالة، الليل والغابة)")
                 featureHighlight("timer", "مؤقت التركيز على Dynamic Island وجلسات التنفس الموجه")
                 featureHighlight("lock.shield.fill", "مفكرة يومية بقفل Face ID وسجل الرصد الليلي وتقارير PDF")
             }

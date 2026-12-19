@@ -1,10 +1,22 @@
-Madar Sleep Sound Library — Verified Sources & Licenses
-========================================================
-rain.m4a        | Real field recording (Public domain) — File:Listening to Raindrops (1035382 - heavy loop).mp3 (Wikimedia Commons)
-train.m4a       | Real field recording (CC0) — File:The Jacobite steam train - 2026-09-06.ogg (Wikimedia Commons)
-fireplace.m4a   | Real field recording (Public domain) — File:Dry grass burning in open fireplace.ogg (Wikimedia Commons)
-ocean.m4a       | Studio-filtered warm ocean surf bed (FFmpeg, lowpass/tremolo brown acoustic bed) — CC0 / Original
-fan.m4a         | Studio-filtered warm electric fan hum (FFmpeg, 55-340Hz acoustic bed) — CC0 / Original
-ship_engine.m4a | Studio-filtered deep ship cabin rumble (FFmpeg, 28-150Hz acoustic bed) — CC0 / Original
-white_noise.m4a | Studio band-limited warm White Noise (FFmpeg, 110Hz-4.8kHz) — CC0 / Original
-pink_noise.m4a  | Studio band-limited warm Pink Noise (FFmpeg, 65Hz-3.2kHz) — CC0 / Original
+Madar Deep Sleep Sound Library (20 Loops) — Verified Sources & Licenses
+=======================================================================
+rain.m4a             | Real field recording (Public domain) — File:Listening to Raindrops (1035382 - heavy loop).mp3 (Wikimedia Commons)
+train.m4a            | Real field recording (CC0) — File:The Jacobite steam train - 2026-09-06.ogg (Wikimedia Commons)
+fireplace.m4a        | Real field recording (Public domain) — File:Dry grass burning in open fireplace.ogg (Wikimedia Commons)
+ocean.m4a            | Studio-filtered warm ocean surf bed (FFmpeg, lowpass/tremolo brown acoustic bed) — CC0 / Original
+fan.m4a              | Studio-filtered warm electric fan hum (FFmpeg, 55-340Hz acoustic bed) — CC0 / Original
+ship_engine.m4a      | Studio-filtered deep ship cabin rumble (FFmpeg, 28-150Hz acoustic bed) — CC0 / Original
+white_noise.m4a      | Studio band-limited warm White Noise (FFmpeg, 110Hz-4.8kHz) — CC0 / Original
+pink_noise.m4a       | Studio band-limited warm Pink Noise (FFmpeg, 65Hz-3.2kHz) — CC0 / Original
+manual_washer.m4a    | Studio-crafted manual agitator washing machine loop (FFmpeg rhythmic slosh + 100/200Hz motor bed) — CC0 / Original
+auto_washer.m4a      | Studio-crafted front-load automatic washer tumble loop (FFmpeg 0.42Hz water swish + 60/120Hz drum hum) — CC0 / Original
+kerosene_stove.m4a   | Studio-crafted pressurized kerosene stove flame loop (FFmpeg combustion rumble + warm jet hiss + 4.5Hz flicker) — CC0 / Original
+night_crickets.m4a   | Studio-crafted calm summer night & soft crickets loop (FFmpeg night breeze + gentle pulsed crickets) — CC0 / Original
+forest_night.m4a     | Studio-crafted quiet forest foliage breeze loop (FFmpeg dual-channel undulating leaves bed) — CC0 / Original
+thunderstorm.m4a     | Real field recording (Public domain) — File:Thunderstorm after hot summer day 17 minutes 01 of 04.ogg (Wikimedia Commons)
+stream_water.m4a     | Studio-crafted flowing brook/stream loop (FFmpeg multi-band bubbling water bed) — CC0 / Original
+ac_hum.m4a           | Studio-crafted bedroom split-AC hum loop (FFmpeg 60/120Hz compressor + smooth cool airflow) — CC0 / Original
+hair_dryer.m4a       | Studio-crafted warm hair-dryer sleep loop (FFmpeg 200-2200Hz airflow + 175Hz turbine hum) — CC0 / Original
+airplane_cabin.m4a   | Studio-crafted night-flight airplane cabin loop (FFmpeg 40-220Hz fuselage + 88/176Hz + vent hush) — CC0 / Original
+car_rain.m4a         | Hybrid cozy car ride in rain loop (FFmpeg 45-210Hz cabin hum + muffled PD rain.m4a) — Public domain / CC0
+brown_noise.m4a      | Studio band-limited deep warm Brown Noise (FFmpeg, 32-900Hz) — CC0 / Original

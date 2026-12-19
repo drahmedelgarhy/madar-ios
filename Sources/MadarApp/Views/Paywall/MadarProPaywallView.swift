@@ -9,7 +9,7 @@ struct MadarProPaywallView: View {
     private var palette: MadarPalette { themeManager.palette }
 
     private let benefits: [(String, String)] = [
-        ("ميكسر أصوات النوم الكامل (8 أصوات + دمج غير محدود)", "headphones"),
+        ("ميكسر أصوات النوم العميق الكامل (20 صوتاً + دمج غير محدود)", "headphones"),
         ("حفظ خلطات النوم المخصصة ومؤقت التلاشي الهادئ", "bookmark.fill"),
         ("إملاء صوتي عربي غير محدود داخل المفكرة الآمنة", "mic.fill"),
         ("تصدير تقارير المزاج والعادات والرصد بصيغة PDF", "doc.richtext.fill")
