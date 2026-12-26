@@ -18,7 +18,7 @@ on:
 
 jobs:
   build-ios:
-    runs-on: xcode-27
+    runs-on: macos-26
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,6 +26,7 @@ jobs:
       - name: Install XcodeGen and generate MadarApp.xcodeproj
         run: |
           set -euo pipefail
+          ls -d /Applications/Xcode*.app || true
           brew install xcodegen
           xcodegen generate
           xcodebuild -version
