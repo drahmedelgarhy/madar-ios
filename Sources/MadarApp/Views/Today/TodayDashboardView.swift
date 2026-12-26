@@ -7,6 +7,8 @@ struct TodayDashboardView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(UserProfileStore.self) private var userProfile
     @Environment(SleepSoundMixerEngine.self) private var sleepMixer
+    @Environment(CelestialNotificationManager.self) private var notificationManager
+    @Environment(MadarNavigationRouter.self) private var router
     @Environment(\.modelContext) private var modelContext
 
     @Query(sort: \MoodEntry.date, order: .reverse) private var moods: [MoodEntry]
@@ -17,6 +19,7 @@ struct TodayDashboardView: View {
     @State private var energyPercent: Double = 78
     @State private var newPriorityTitle: String = ""
     @State private var showMorningRoutine = false
+    @State private var showProfileEditor = false
     @State private var storyImageURL: URL?
     @State private var chartRangeDays: Int = 7
 
@@ -31,10 +34,13 @@ struct TodayDashboardView: View {
             ZStack {
                 palette.backgroundGradient.ignoresSafeArea()
 
-                ScrollView {
-                    VStack(spacing: 16) {
-                        headerSection
-                        moonSkySummaryCard
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 18) {
+                        swissHeaderSection
+                        moonSkyHeroCard
+                        balanceOverviewCard
+                        quickAccessSection
+                        widgetsSiriStripCard
                         morningRoutineBanner
                         moodCheckInCard
                         prioritiesCard
@@ -43,11 +49,11 @@ struct TodayDashboardView: View {
                         affirmationStoryCard
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.top, 10)
+                    .padding(.bottom, 26)
                 }
             }
-            .navigationTitle("اليوم")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showMorningRoutine) {
                 MorningRoutineSheet { mood, energy, priorities in
                     saveMoodEntry(mood: mood, energy: energy)
@@ -56,6 +62,9 @@ struct TodayDashboardView: View {
                     }
                     syncWidgetSnapshot()
                 }
+            }
+            .sheet(isPresented: $showProfileEditor) {
+                OnboardingFlowView()
             }
             .onAppear {
                 if let latest = moods.first {
@@ -69,53 +78,346 @@ struct TodayDashboardView: View {
         }
     }
 
-    private var headerSection: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(greetingText)
-                    .font(.title2.bold())
-                    .foregroundStyle(palette.textPrimary)
-                Text(arabicDateString)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.textSecondary)
+    // MARK: - 1. Swiss Clean Editorial Header
+    private var swissHeaderSection: some View {
+        HStack(spacing: 12) {
+            Button {
+                showProfileEditor = true
+                CoreHapticsEngine.shared.playLightTap()
+            } label: {
+                HStack(spacing: 11) {
+                    ZStack {
+                        Circle()
+                            .fill(palette.heroGradient)
+                            .frame(width: 44, height: 44)
+                        Text(userInitial)
+                            .font(.headline.bold())
+                            .foregroundStyle(.white)
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(greetingSubtitle)
+                            .font(.caption)
+                            .foregroundStyle(palette.textSecondary)
+                        Text(displayHeadlineName)
+                            .font(.title3.bold())
+                            .foregroundStyle(palette.textPrimary)
+                            .lineLimit(1)
+                    }
+                }
             }
+            .buttonStyle(.plain)
+
             Spacer()
-            HStack(spacing: 6) {
-                Image(systemName: "flame.fill")
-                    .foregroundStyle(palette.accentGold)
-                Text("\(maxStreak) يوم")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(palette.textPrimary)
+
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    Image(systemName: "flame.fill")
+                        .font(.caption)
+                        .foregroundStyle(palette.accentBlue)
+                    Text("\(maxStreak)")
+                        .font(.caption.bold().monospacedDigit())
+                        .foregroundStyle(palette.textPrimary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(palette.surface))
+                .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
+
+                Button {
+                    router.openMore(1)
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Circle()
+                            .fill(palette.surface)
+                            .frame(width: 42, height: 42)
+                            .shadow(color: palette.cardShadow, radius: 8, x: 0, y: 3)
+                            .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+                        Image(systemName: notificationManager.isDailyFocusReminderEnabled ? "bell.badge.fill" : "bell")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(palette.textPrimary)
+                            .frame(width: 42, height: 42)
+                    }
+                }
+                .buttonStyle(.plain)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Capsule().fill(palette.surfaceElevated))
-            .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
         }
     }
 
-    private var moonSkySummaryCard: some View {
+    // MARK: - 2. Sculptural Deep Nordic Teal Moon & Sky Hero Card
+    private var moonSkyHeroCard: some View {
         let moon = AstronomyEngine.lunarTelemetry()
         let nextEv = AstronomyEngine.nextEvent()
-        return HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("لوحة السماء والقمر • \(userProfile.selectedCityName)")
-                    .font(.caption.bold())
-                    .foregroundStyle(palette.accentGold)
-                Text("\(moon.phaseNameAr) • إضاءة \(moon.illuminationPercent)%")
-                    .font(.headline)
-                    .foregroundStyle(palette.textPrimary)
-                Text("الحدث القادم: \(nextEv.titleAr) (\(nextEv.displayDateAr))")
-                    .font(.caption2)
-                    .foregroundStyle(palette.textSecondary)
-                    .lineLimit(2)
+
+        return Button {
+            router.openSky(.skyMoon)
+        } label: {
+            ZStack {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(palette.heroGradient)
+                    .shadow(color: Color(red: 0.031, green: 0.184, blue: 0.231).opacity(0.22), radius: 18, x: 0, y: 10)
+
+                // Subtle atmospheric orbital rings
+                Circle()
+                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                    .frame(width: 190, height: 190)
+                    .offset(x: -110, y: -30)
+
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .center, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("مرصد السماء الليلة • \(userProfile.selectedCityName)")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color(red: 0.65, green: 0.90, blue: 0.94))
+
+                            Text(moon.phaseNameAr)
+                                .font(.title2.bold())
+                                .foregroundStyle(.white)
+
+                            Text("الإضاءة \(moon.illuminationPercent)% • شروق \(moon.moonriseLabel) • غروب \(moon.moonsetLabel)")
+                                .font(.caption)
+                                .foregroundStyle(Color.white.opacity(0.84))
+                                .lineLimit(2)
+                        }
+
+                        Spacer(minLength: 4)
+
+                        MoonDiscView(phaseFraction: moon.phaseFraction, size: 84)
+                    }
+
+                    HStack(spacing: 10) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "calendar")
+                                .font(.caption2)
+                            Text("\(nextEv.titleAr) • \(nextEv.displayDateAr)")
+                                .font(.caption2.bold())
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(Color.white.opacity(0.16)))
+                        .foregroundStyle(.white)
+
+                        Spacer()
+
+                        MadarCircularArrowBadge(
+                            background: .white,
+                            foreground: Color(red: 0.031, green: 0.184, blue: 0.231),
+                            size: 36
+                        )
+                    }
+                }
+                .padding(20)
             }
-            Spacer()
-            MoonDiscView(phaseFraction: moon.phaseFraction, size: 64)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
-        .madarCard(palette)
+        .buttonStyle(.plain)
     }
 
+    // MARK: - 3. Mint-Ice 3-Column Balance & Focus Overview Card
+    private var balanceOverviewCard: some View {
+        let completedCount = todayPriorities.filter(\.isCompleted).count
+        let totalCount = max(todayPriorities.count, 1)
+        let habitsDone = habits.filter(\.isCompletedToday).count
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("ملخص التوازن والتركيز")
+                    .font(.headline.bold())
+                    .foregroundStyle(palette.textPrimary)
+                Spacer()
+                Text(shortArabicDate)
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(palette.surface))
+                    .foregroundStyle(palette.textSecondary)
+            }
+
+            HStack(spacing: 10) {
+                overviewMetricTile(
+                    title: "النوم",
+                    icon: "moon.zzz.fill",
+                    value: sleepMixer.isPlayingAny ? "\(sleepMixer.activeVolumes.count) نشط" : "20 صوت",
+                    footnote: sleepMixer.isPlayingAny ? "يعمل الآن" : "AVAudio",
+                    footnoteColor: palette.successGreen
+                ) {
+                    router.openFocus(.sleep)
+                }
+
+                overviewMetricTile(
+                    title: "الأولويات",
+                    icon: "checklist",
+                    value: "\(completedCount)/\(totalCount)",
+                    footnote: "\(habitsDone) عادات",
+                    footnoteColor: palette.accentBlue
+                ) {
+                    showMorningRoutine = true
+                }
+
+                overviewMetricTile(
+                    title: "الطاقة",
+                    icon: "bolt.heart.fill",
+                    value: "\(Int(energyPercent))%",
+                    footnote: selectedMood.label,
+                    footnoteColor: palette.successGreen
+                ) {
+                    router.openFocus(.breathing)
+                }
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(palette.mintSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(palette.border, lineWidth: 1)
+        )
+    }
+
+    private func overviewMetricTile(
+        title: String,
+        icon: String,
+        value: String,
+        footnote: String,
+        footnoteColor: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.textSecondary)
+                    Spacer()
+                    Image(systemName: icon)
+                        .font(.caption)
+                        .foregroundStyle(palette.accentBlue)
+                }
+
+                Text(value)
+                    .font(.headline.bold().monospacedDigit())
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                Text(footnote)
+                    .font(.caption2.bold())
+                    .foregroundStyle(footnoteColor)
+                    .lineLimit(1)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(palette.surface)
+                    .shadow(color: palette.cardShadow, radius: 6, x: 0, y: 2)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - 4. Quick Access 4-Circle Tools Bar
+    private var quickAccessSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("أدوات آيفون السريعة")
+                    .font(.headline.bold())
+                    .foregroundStyle(palette.textPrimary)
+                Spacer()
+                Button {
+                    router.openMore(0)
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("الكل")
+                        Image(systemName: "arrow.left")
+                    }
+                    .font(.caption.bold())
+                    .foregroundStyle(palette.accentBlue)
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack(spacing: 8) {
+                quickAccessCircle(icon: "safari", label: "خريطة السماء") {
+                    router.openSky(.skyMoon)
+                }
+                quickAccessCircle(icon: "music.note", label: "أصوات النوم") {
+                    router.openFocus(.sleep)
+                }
+                quickAccessCircle(icon: "wind", label: "التنفس") {
+                    router.openFocus(.breathing)
+                }
+                quickAccessCircle(icon: "lock.shield", label: "مفكرة FaceID") {
+                    router.navigate(to: .journal)
+                }
+            }
+        }
+    }
+
+    private func quickAccessCircle(icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(palette.mintSurface)
+                        .frame(width: 58, height: 58)
+                        .overlay(Circle().strokeBorder(palette.border, lineWidth: 1))
+                    Image(systemName: icon)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(palette.accentGold)
+                }
+                Text(label)
+                    .font(.caption2.bold())
+                    .foregroundStyle(palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - 5. Widgets & Live Activity Banner
+    private var widgetsSiriStripCard: some View {
+        Button {
+            router.openFocus(.pomodoro)
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(palette.mintSurface)
+                        .frame(width: 44, height: 44)
+                    Image(systemName: "apps.iphone")
+                        .font(.title3)
+                        .foregroundStyle(palette.accentGold)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("4 ويدجت لشاشة القفل + Dynamic Island")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(palette.textPrimary)
+                    Text("طور القمر • الحدث الفلكي • مؤقت التركيز النشط")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
+                }
+
+                Spacer()
+
+                MadarCircularArrowBadge(
+                    background: palette.mintSurface,
+                    foreground: palette.accentGold,
+                    size: 32
+                )
+            }
+            .madarCard(palette, cornerRadius: 22)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - 6. Morning Routine Banner
     private var morningRoutineBanner: some View {
         Button {
             CoreHapticsEngine.shared.playLightTap()
@@ -124,29 +426,31 @@ struct TodayDashboardView: View {
             HStack(spacing: 14) {
                 ZStack {
                     Circle()
-                        .fill(palette.accentGold.opacity(0.18))
-                        .frame(width: 48, height: 48)
+                        .fill(palette.mintSurface)
+                        .frame(width: 46, height: 46)
                     Image(systemName: "sunrise.fill")
                         .font(.title3)
-                        .foregroundStyle(palette.accentGold)
+                        .foregroundStyle(palette.accentBlue)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("روتين الإطلاق الصباحي (3 دقائق)")
-                        .font(.headline)
+                        .font(.subheadline.bold())
                         .foregroundStyle(palette.textPrimary)
                     Text("تنفس سريع ← تحديد المزاج ← اختيار أهم 3 أولويات")
-                        .font(.caption)
+                        .font(.caption2)
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.left")
-                    .foregroundStyle(palette.accentGold)
+                    .font(.caption.bold())
+                    .foregroundStyle(palette.accentBlue)
             }
-            .madarCard(palette)
+            .madarCard(palette, cornerRadius: 22)
         }
         .buttonStyle(.plain)
     }
 
+    // MARK: - 7. Mood & Energy Check-In
     private var moodCheckInCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
@@ -156,12 +460,13 @@ struct TodayDashboardView: View {
                 Spacer()
                 Text("\(Int(energyPercent))%")
                     .font(.headline.monospacedDigit())
-                    .foregroundStyle(palette.accentGold)
+                    .foregroundStyle(palette.accentBlue)
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     ForEach(MoodOption.allCases) { option in
+                        let isSelected = selectedMood == option
                         Button {
                             selectedMood = option
                             CoreHapticsEngine.shared.playLightTap()
@@ -174,9 +479,9 @@ struct TodayDashboardView: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(
-                                Capsule().fill(selectedMood == option ? palette.accentGold : palette.surfaceElevated)
+                                Capsule().fill(isSelected ? palette.accentGold : palette.surfaceElevated)
                             )
-                            .foregroundStyle(selectedMood == option ? Color.black : palette.textPrimary)
+                            .foregroundStyle(isSelected ? palette.onAccent : palette.textPrimary)
                         }
                         .buttonStyle(.plain)
                     }
@@ -199,14 +504,15 @@ struct TodayDashboardView: View {
                 Text("تسجيل حالة اليوم وتحديث الويدجت")
                     .font(.subheadline.bold())
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.accentGold))
-                    .foregroundStyle(Color.black)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(palette.accentGold))
+                    .foregroundStyle(palette.onAccent)
             }
         }
         .madarCard(palette)
     }
 
+    // MARK: - 8. Daily Priorities
     private var prioritiesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -216,7 +522,10 @@ struct TodayDashboardView: View {
                 Spacer()
                 Text("\(todayPriorities.filter(\.isCompleted).count)/\(todayPriorities.count)")
                     .font(.caption.bold())
-                    .foregroundStyle(palette.accentGold)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(palette.mintSurface))
+                    .foregroundStyle(palette.accentBlue)
             }
 
             if todayPriorities.isEmpty {
@@ -261,8 +570,8 @@ struct TodayDashboardView: View {
             HStack(spacing: 8) {
                 TextField("أضف أولوية جديدة...", text: $newPriorityTitle)
                     .textFieldStyle(.plain)
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(palette.surfaceElevated))
+                    .padding(11)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surfaceElevated))
                     .foregroundStyle(palette.textPrimary)
 
                 Button {
@@ -282,6 +591,7 @@ struct TodayDashboardView: View {
         .madarCard(palette)
     }
 
+    // MARK: - 9. Daily Habits
     private var habitsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("متتبع العادات اليومية", systemImage: "repeat.circle.fill")
@@ -290,9 +600,14 @@ struct TodayDashboardView: View {
 
             ForEach(habits) { habit in
                 HStack(spacing: 12) {
-                    Image(systemName: habit.iconName)
-                        .foregroundStyle(palette.accentGold)
-                        .frame(width: 24)
+                    ZStack {
+                        Circle()
+                            .fill(palette.mintSurface)
+                            .frame(width: 34, height: 34)
+                        Image(systemName: habit.iconName)
+                            .font(.caption.bold())
+                            .foregroundStyle(palette.accentBlue)
+                    }
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(habit.title)
@@ -311,11 +626,11 @@ struct TodayDashboardView: View {
                         Text(habit.isCompletedToday ? "منجز ✓" : "تفعيل")
                             .font(.caption.bold())
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .padding(.vertical, 7)
                             .background(
                                 Capsule().fill(habit.isCompletedToday ? palette.successGreen : palette.surfaceElevated)
                             )
-                            .foregroundStyle(habit.isCompletedToday ? Color.black : palette.textPrimary)
+                            .foregroundStyle(habit.isCompletedToday ? Color.white : palette.textPrimary)
                     }
                     .buttonStyle(.plain)
                 }
@@ -324,6 +639,7 @@ struct TodayDashboardView: View {
         .madarCard(palette)
     }
 
+    // MARK: - 10. Energy & Mood Chart
     private var moodChartCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -355,7 +671,7 @@ struct TodayDashboardView: View {
                     )
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [palette.accentGold.opacity(0.45), palette.accentGold.opacity(0.02)],
+                            colors: [palette.accentBlue.opacity(0.35), palette.accentBlue.opacity(0.02)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -372,7 +688,7 @@ struct TodayDashboardView: View {
                         x: .value("التاريخ", item.date),
                         y: .value("الطاقة", item.energyPercent)
                     )
-                    .foregroundStyle(palette.textPrimary)
+                    .foregroundStyle(palette.accentBlue)
                 }
                 .chartYScale(domain: 0...100)
                 .frame(height: 170)
@@ -381,18 +697,19 @@ struct TodayDashboardView: View {
         .madarCard(palette)
     }
 
+    // MARK: - 11. Daily Affirmation Story Card
     private var affirmationStoryCard: some View {
         let reflection = MadarSeedContent.todayAffirmation()
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("تأكيد اليوم الإيجابي", systemImage: "quote.opening")
                     .font(.headline)
-                    .foregroundStyle(palette.accentGold)
+                    .foregroundStyle(palette.accentBlue)
                 Spacer()
                 Button {
                     storyImageURL = renderStoryPNG(text: reflection)
                 } label: {
-                    Label("تجهيز بطاقة ستوري", systemImage: "square.and.arrow.up")
+                    Label("بطاقة ستوري", systemImage: "square.and.arrow.up")
                         .font(.caption.bold())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -412,26 +729,47 @@ struct TodayDashboardView: View {
                     Label("مشاركة بطاقة الستوري جاهزة (1080×1920)", systemImage: "paperplane.fill")
                         .font(.caption.bold())
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(palette.accentGold))
-                        .foregroundStyle(Color.black)
+                        .padding(.vertical, 11)
+                        .background(Capsule().fill(palette.accentGold))
+                        .foregroundStyle(palette.onAccent)
                 }
             }
         }
         .madarCard(palette)
     }
 
-    private var greetingText: String {
+    // MARK: - Helpers
+    private var userInitial: String {
+        let trimmed = userProfile.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let first = trimmed.first {
+            return String(first)
+        }
+        return "م"
+    }
+
+    private var displayHeadlineName: String {
+        let trimmed = userProfile.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "رحلة مدار اليومية" : trimmed
+    }
+
+    private var greetingSubtitle: String {
         let hour = Calendar.current.component(.hour, from: Date())
-        if hour < 12 { return "صباح الوضوح والتركيز" }
-        if hour < 17 { return "طاب يومك بإنجاز هادئ" }
-        return "مساء السكينة ومراجعة اليوم"
+        if hour < 12 { return "صباح الوضوح،" }
+        if hour < 17 { return "طاب يومك،" }
+        return "مساء الهدوء،"
     }
 
     private var arabicDateString: String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "ar")
         f.dateStyle = .full
+        return f.string(from: Date())
+    }
+
+    private var shortArabicDate: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ar")
+        f.dateFormat = "d MMM"
         return f.string(from: Date())
     }
 
@@ -486,16 +824,16 @@ struct TodayDashboardView: View {
         let card = ZStack {
             LinearGradient(
                 colors: [
-                    Color(red: 0.047, green: 0.125, blue: 0.278),
-                    Color(red: 0.020, green: 0.055, blue: 0.120)
+                    Color(red: 0.031, green: 0.184, blue: 0.231),
+                    Color(red: 0.075, green: 0.388, blue: 0.459)
                 ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                startPoint: .topTrailing,
+                endPoint: .bottomLeading
             )
             VStack(spacing: 42) {
                 Text("مَدار • تركيز وهدوء")
                     .font(.system(size: 38, weight: .bold))
-                    .foregroundStyle(Color(red: 0.91, green: 0.77, blue: 0.36))
+                    .foregroundStyle(Color(red: 0.65, green: 0.90, blue: 0.94))
                 Text(text)
                     .font(.system(size: 52, weight: .semibold))
                     .multilineTextAlignment(.center)
@@ -503,7 +841,7 @@ struct TodayDashboardView: View {
                     .padding(.horizontal, 72)
                 Text(arabicDateString)
                     .font(.system(size: 30))
-                    .foregroundStyle(.white.opacity(0.72))
+                    .foregroundStyle(.white.opacity(0.75))
             }
         }
         .frame(width: 1080, height: 1920)

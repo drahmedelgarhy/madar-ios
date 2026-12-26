@@ -220,7 +220,7 @@ struct MBTIAssessmentView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(RoundedRectangle(cornerRadius: 14).fill(palette.accentGold))
-                    .foregroundStyle(Color.black)
+                    .foregroundStyle(palette.onAccent)
             }
             .disabled(answers.count < MBTIData.questions.count)
             .opacity(answers.count < MBTIData.questions.count ? 0.5 : 1.0)
@@ -235,7 +235,7 @@ struct MBTIAssessmentView: View {
         } label: {
             HStack {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected ? Color.black : palette.accentGold)
+                    .foregroundStyle(selected ? palette.onAccent : palette.accentGold)
                 Text(label)
                     .font(.caption)
                     .multilineTextAlignment(.leading)
@@ -243,7 +243,7 @@ struct MBTIAssessmentView: View {
             }
             .padding(10)
             .background(RoundedRectangle(cornerRadius: 10).fill(selected ? palette.accentGold : palette.surfaceElevated))
-            .foregroundStyle(selected ? Color.black : palette.textPrimary)
+            .foregroundStyle(selected ? palette.onAccent : palette.textPrimary)
         }
         .buttonStyle(.plain)
     }

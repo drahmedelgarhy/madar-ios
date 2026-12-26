@@ -86,7 +86,7 @@ struct SettingsContentView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .background(Capsule().fill(subscriptionManager.isPro ? palette.successGreen : palette.surfaceElevated))
-                    .foregroundStyle(subscriptionManager.isPro ? Color.black : palette.textSecondary)
+                    .foregroundStyle(subscriptionManager.isPro ? Color.white : palette.textSecondary)
             }
 
             Text(subscriptionManager.isPro
@@ -104,7 +104,7 @@ struct SettingsContentView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                         .background(RoundedRectangle(cornerRadius: 12).fill(palette.accentGold))
-                        .foregroundStyle(Color.black)
+                        .foregroundStyle(palette.onAccent)
                 }
 
                 Button("استعادة") {

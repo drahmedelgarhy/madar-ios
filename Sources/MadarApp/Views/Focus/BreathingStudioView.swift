@@ -89,7 +89,7 @@ struct BreathingStudioView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(RoundedRectangle(cornerRadius: 14).fill(isRunning ? palette.surfaceElevated : palette.accentGold))
-                    .foregroundStyle(isRunning ? palette.textPrimary : Color.black)
+                    .foregroundStyle(isRunning ? palette.textPrimary : palette.onAccent)
             }
         }
         .onDisappear {

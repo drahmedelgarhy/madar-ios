@@ -31,7 +31,7 @@ struct DailyPollView: View {
                 } label: {
                     HStack {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(isSelected ? Color.black : palette.accentGold)
+                            .foregroundStyle(isSelected ? palette.onAccent : palette.accentGold)
                         Text(option)
                             .font(.subheadline)
                             .multilineTextAlignment(.leading)
@@ -42,7 +42,7 @@ struct DailyPollView: View {
                         RoundedRectangle(cornerRadius: 12)
                             .fill(isSelected ? palette.accentGold : palette.surfaceElevated)
                     )
-                    .foregroundStyle(isSelected ? Color.black : palette.textPrimary)
+                    .foregroundStyle(isSelected ? palette.onAccent : palette.textPrimary)
                 }
                 .buttonStyle(.plain)
             }

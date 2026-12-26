@@ -30,7 +30,7 @@ struct PersonalityHubContentView: View {
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
                                 .background(Capsule().fill(isSelected ? palette.accentGold : palette.surfaceElevated))
-                                .foregroundStyle(isSelected ? Color.black : palette.textPrimary)
+                                .foregroundStyle(isSelected ? palette.onAccent : palette.textPrimary)
                         }
                         .buttonStyle(.plain)
                     }

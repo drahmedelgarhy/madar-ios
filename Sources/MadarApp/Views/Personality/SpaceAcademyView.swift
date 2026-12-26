@@ -128,7 +128,7 @@ struct SpaceAcademyView: View {
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
                                 .background(Capsule().fill(picked ? palette.accentGold : palette.surfaceElevated))
-                                .foregroundStyle(picked ? Color.black : palette.textPrimary)
+                                .foregroundStyle(picked ? palette.onAccent : palette.textPrimary)
                             }
                         }
                     }
@@ -144,7 +144,7 @@ struct SpaceAcademyView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
                 .background(RoundedRectangle(cornerRadius: 12).fill(palette.accentGold))
-                .foregroundStyle(Color.black)
+                .foregroundStyle(palette.onAccent)
 
                 if showQuizResult {
                     let score = Self.quiz.filter { quizAnswers[$0.id] == $0.correctIndex }.count
@@ -179,7 +179,7 @@ struct SpaceAcademyView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                             .background(RoundedRectangle(cornerRadius: 12).fill(palette.accentGold))
-                            .foregroundStyle(Color.black)
+                            .foregroundStyle(palette.onAccent)
                         }
                         .padding(20)
                     }

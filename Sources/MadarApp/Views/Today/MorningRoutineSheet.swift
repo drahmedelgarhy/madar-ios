@@ -50,7 +50,7 @@ struct MorningRoutineSheet: View {
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(palette.accentGold)
-                            .foregroundStyle(.black)
+                            .foregroundStyle(palette.onAccent)
                         }
                     } else if step == 2 {
                         VStack(spacing: 16) {
@@ -120,7 +120,7 @@ struct MorningRoutineSheet: View {
                         .padding(.horizontal, 22)
                         .padding(.vertical, 12)
                         .background(Capsule().fill(palette.accentGold))
-                        .foregroundStyle(Color.black)
+                        .foregroundStyle(palette.onAccent)
                         .fontWeight(.bold)
                     }
                 }

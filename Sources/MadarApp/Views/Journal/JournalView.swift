@@ -82,7 +82,7 @@ struct JournalView: View {
                     .padding(.horizontal, 28)
                     .padding(.vertical, 12)
                     .background(Capsule().fill(palette.accentGold))
-                    .foregroundStyle(Color.black)
+                    .foregroundStyle(palette.onAccent)
             }
 
             if let err = lockManager.authErrorMessage {
@@ -157,7 +157,7 @@ struct JournalView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
                 .background(RoundedRectangle(cornerRadius: 12).fill(palette.accentGold))
-                .foregroundStyle(Color.black)
+                .foregroundStyle(palette.onAccent)
             }
             .madarCard(palette)
 
@@ -261,7 +261,7 @@ struct JournalView: View {
                         .padding(.horizontal, 18)
                         .padding(.vertical, 9)
                         .background(Capsule().fill(palette.accentGold))
-                        .foregroundStyle(Color.black)
+                        .foregroundStyle(palette.onAccent)
                 }
             }
 
@@ -294,7 +294,7 @@ struct JournalView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Capsule().fill(palette.accentGold))
-                        .foregroundStyle(Color.black)
+                        .foregroundStyle(palette.onAccent)
                 }
             }
             Text("احفظ ملخص مزاجك وعاداتك وأهم تدويناتك في ملف PDF منظم للمراجعة الشخصية.")
@@ -308,7 +308,7 @@ struct JournalView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                         .background(RoundedRectangle(cornerRadius: 12).fill(palette.successGreen))
-                        .foregroundStyle(Color.black)
+                        .foregroundStyle(palette.onAccent)
                 }
             } else {
                 Button {

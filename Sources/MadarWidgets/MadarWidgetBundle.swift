@@ -57,13 +57,15 @@ struct MadarTimelineProvider: TimelineProvider {
 private var madarWidgetBackground: some View {
     LinearGradient(
         colors: [
-            Color(red: 0.047, green: 0.125, blue: 0.278),
-            Color(red: 0.024, green: 0.067, blue: 0.141)
+            Color(red: 0.031, green: 0.184, blue: 0.231),
+            Color(red: 0.075, green: 0.388, blue: 0.459)
         ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
+        startPoint: .topTrailing,
+        endPoint: .bottomLeading
     )
 }
+
+private let madarMintAccent = Color(red: 0.620, green: 0.898, blue: 0.933)
 
 struct MadarDailyWidget: Widget {
     let kind: String = "MadarDailyWidget"
@@ -110,7 +112,6 @@ struct MadarSpaceEventWidget: Widget {
 struct MadarDailyWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: MadarWidgetEntry
-    private let gold = Color(red: 0.910, green: 0.769, blue: 0.357)
 
     var body: some View {
         switch family {
@@ -119,11 +120,11 @@ struct MadarDailyWidgetView: View {
                 HStack {
                     Text("\(entry.snapshot.energyPercent)%")
                         .font(.system(.title3, design: .rounded).bold())
-                        .foregroundStyle(gold)
+                        .foregroundStyle(madarMintAccent)
                     Spacer()
                     Text("مدار")
                         .font(.caption.bold())
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.white.opacity(0.85))
                 }
                 Spacer()
                 Text(entry.snapshot.todayMoodLabel)
@@ -132,7 +133,7 @@ struct MadarDailyWidgetView: View {
                     .lineLimit(1)
                 Text("أولويات: \(entry.snapshot.completedPriorities)/\(max(entry.snapshot.totalPriorities, 1))")
                     .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(.white.opacity(0.78))
             }
             .environment(\.layoutDirection, .rightToLeft)
 
@@ -141,22 +142,22 @@ struct MadarDailyWidgetView: View {
                 VStack(alignment: .trailing, spacing: 6) {
                     Text("بوصلة اليوم — مدار")
                         .font(.caption.bold())
-                        .foregroundStyle(gold)
+                        .foregroundStyle(madarMintAccent)
                     Text(entry.snapshot.topPriorityTitle)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
                         .lineLimit(2)
                     Text(entry.snapshot.dailyReflection)
                         .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.72))
+                        .foregroundStyle(.white.opacity(0.76))
                         .lineLimit(2)
                 }
                 Spacer(minLength: 4)
                 ZStack {
-                    Circle().stroke(Color.white.opacity(0.15), lineWidth: 6)
+                    Circle().stroke(Color.white.opacity(0.18), lineWidth: 6)
                     Circle()
                         .trim(from: 0, to: CGFloat(min(max(entry.snapshot.energyPercent, 0), 100)) / 100.0)
-                        .stroke(gold, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .stroke(madarMintAccent, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Text("\(entry.snapshot.energyPercent)%")
                         .font(.caption.bold())
@@ -189,14 +190,13 @@ struct MadarDailyWidgetView: View {
 struct MadarMoonWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: MadarWidgetEntry
-    private let gold = Color(red: 0.910, green: 0.769, blue: 0.357)
 
     var body: some View {
         switch family {
         case .systemSmall:
             VStack(alignment: .trailing, spacing: 8) {
                 HStack {
-                    Image(systemName: "moon.fill").foregroundStyle(gold)
+                    Image(systemName: "moon.fill").foregroundStyle(madarMintAccent)
                     Spacer()
                     Text("\(entry.moon.illuminationPercent)%")
                         .font(.headline.bold())
@@ -205,30 +205,30 @@ struct MadarMoonWidgetView: View {
                 Spacer()
                 Text(entry.moon.phaseNameAr)
                     .font(.subheadline.bold())
-                    .foregroundStyle(gold)
+                    .foregroundStyle(.white)
                 Text("شروق \(entry.moon.moonriseLabel)")
                     .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(madarMintAccent)
             }
             .environment(\.layoutDirection, .rightToLeft)
 
         case .systemMedium:
             HStack(spacing: 14) {
                 VStack(alignment: .trailing, spacing: 6) {
-                    Text("القمر اليوم — مدار").font(.caption.bold()).foregroundStyle(gold)
+                    Text("القمر اليوم — مدار").font(.caption.bold()).foregroundStyle(madarMintAccent)
                     Text("\(entry.moon.phaseNameAr) (\(entry.moon.illuminationPercent)%)")
                         .font(.headline.bold()).foregroundStyle(.white)
                     Text("شروق \(entry.moon.moonriseLabel) • غروب \(entry.moon.moonsetLabel)")
-                        .font(.caption2).foregroundStyle(.white.opacity(0.8))
+                        .font(.caption2).foregroundStyle(.white.opacity(0.84))
                     Text("البعد: \(entry.moon.distanceKm) كم")
-                        .font(.caption2).foregroundStyle(.white.opacity(0.7))
+                        .font(.caption2).foregroundStyle(.white.opacity(0.72))
                 }
                 Spacer()
                 ZStack {
-                    Circle().fill(Color.white.opacity(0.12)).frame(width: 56, height: 56)
+                    Circle().fill(Color.white.opacity(0.14)).frame(width: 56, height: 56)
                     Image(systemName: entry.moon.illuminationPercent > 80 ? "circle.fill" : "moon.fill")
                         .font(.system(size: 32))
-                        .foregroundStyle(Color(red: 0.98, green: 0.93, blue: 0.77))
+                        .foregroundStyle(Color(red: 0.96, green: 0.98, blue: 0.99))
                 }
             }
             .environment(\.layoutDirection, .rightToLeft)
@@ -255,18 +255,17 @@ struct MadarMoonWidgetView: View {
 
 struct MadarSpaceEventWidgetView: View {
     let entry: MadarWidgetEntry
-    private let gold = Color(red: 0.910, green: 0.769, blue: 0.357)
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
             HStack {
                 Label("الحدث السماوي القادم", systemImage: "calendar.badge.clock")
                     .font(.caption.bold())
-                    .foregroundStyle(gold)
+                    .foregroundStyle(madarMintAccent)
                 Spacer()
                 Text(entry.nextEvent.categoryAr)
                     .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(.white.opacity(0.84))
             }
             Text(entry.nextEvent.titleAr)
                 .font(.headline.bold())
@@ -274,10 +273,10 @@ struct MadarSpaceEventWidgetView: View {
                 .lineLimit(1)
             Text(entry.nextEvent.displayDateAr)
                 .font(.caption.bold())
-                .foregroundStyle(gold)
+                .foregroundStyle(madarMintAccent)
             Text(entry.nextEvent.descriptionAr)
                 .font(.caption2)
-                .foregroundStyle(.white.opacity(0.76))
+                .foregroundStyle(.white.opacity(0.80))
                 .lineLimit(2)
         }
         .environment(\.layoutDirection, .rightToLeft)
@@ -285,33 +284,32 @@ struct MadarSpaceEventWidgetView: View {
 }
 
 struct MadarFocusLiveActivity: Widget {
-    private let gold = Color(red: 0.910, green: 0.769, blue: 0.357)
-    private let navy = Color(red: 0.047, green: 0.125, blue: 0.278)
+    private let nordicTeal = Color(red: 0.031, green: 0.184, blue: 0.231)
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FocusActivityAttributes.self) { context in
             HStack(spacing: 14) {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(context.attributes.sessionTitle).font(.headline).foregroundStyle(.white)
-                    Text(context.state.phaseLabel).font(.caption).foregroundStyle(gold)
+                    Text(context.state.phaseLabel).font(.caption).foregroundStyle(madarMintAccent)
                 }
                 Spacer()
                 if context.state.endDate > Date() {
                     Text(timerInterval: Date()...context.state.endDate, countsDown: true)
                         .font(.system(.title2, design: .rounded).monospacedDigit().bold())
-                        .foregroundStyle(gold)
+                        .foregroundStyle(madarMintAccent)
                 } else {
                     Text("مكتمل").font(.subheadline.bold()).foregroundStyle(.green)
                 }
             }
             .padding(16)
             .environment(\.layoutDirection, .rightToLeft)
-            .activityBackgroundTint(navy)
-            .activitySystemActionForegroundColor(gold)
+            .activityBackgroundTint(nordicTeal)
+            .activitySystemActionForegroundColor(madarMintAccent)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("تركيز", systemImage: "timer").font(.caption.bold()).foregroundStyle(gold)
+                    Label("تركيز", systemImage: "timer").font(.caption.bold()).foregroundStyle(madarMintAccent)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if context.state.endDate > Date() {
@@ -324,23 +322,23 @@ struct MadarFocusLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
                         Text(context.attributes.sessionTitle).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                        ProgressView(value: min(max(context.state.progress, 0), 1)).tint(gold)
+                        ProgressView(value: min(max(context.state.progress, 0), 1)).tint(madarMintAccent)
                     }
                     .padding(.top, 4)
                 }
             } compactLeading: {
-                Image(systemName: "scope").foregroundStyle(gold)
+                Image(systemName: "scope").foregroundStyle(madarMintAccent)
             } compactTrailing: {
                 if context.state.endDate > Date() {
                     Text(timerInterval: Date()...context.state.endDate, countsDown: true)
                         .font(.caption2.monospacedDigit().bold()).frame(maxWidth: 44).foregroundStyle(.white)
                 } else {
-                    Text("✓").foregroundStyle(gold)
+                    Text("✓").foregroundStyle(madarMintAccent)
                 }
             } minimal: {
-                Image(systemName: "scope").foregroundStyle(gold)
+                Image(systemName: "scope").foregroundStyle(madarMintAccent)
             }
-            .keylineTint(gold)
+            .keylineTint(madarMintAccent)
         }
     }
 }

@@ -10,52 +10,464 @@ enum SkySpaceSection: String, CaseIterable, Identifiable {
 
 struct SkySpaceHubView: View {
     @Environment(ThemeManager.self) private var themeManager
-    @State private var section: SkySpaceSection = .skyMoon
+    @Environment(UserProfileStore.self) private var userProfile
+    @Environment(NasaApodService.self) private var nasaService
+    @Environment(SleepSoundMixerEngine.self) private var sleepMixer
+    @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Environment(MadarNavigationRouter.self) private var router
+
+    @State private var searchQuery: String = ""
+    @State private var selectedDate: Date = Date()
 
     private var palette: MadarPalette { themeManager.palette }
 
+    private var trimmedSearch: String {
+        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     var body: some View {
+        @Bindable var bindRouter = router
         NavigationStack {
-            ZStack {
+            ZStack(alignment: .top) {
                 palette.backgroundGradient.ignoresSafeArea()
 
-                VStack(spacing: 12) {
-                    Picker("القسم", selection: $section) {
-                        ForEach(SkySpaceSection.allCases) { item in
-                            Text(item.rawValue).tag(item)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        nordicDarkHeader
 
-                    ScrollView {
                         VStack(spacing: 16) {
-                            switch section {
-                            case .skyMoon:
-                                SkyMoonView()
-                            case .calendarNasa:
-                                SpaceCalendarView()
-                            case .encyclopedia:
-                                SpaceEncyclopediaView()
+                            if !trimmedSearch.isEmpty {
+                                liveSearchResultsSection
+                            } else {
+                                editorialBentoGrid
+                                sectionPillBar(selection: $bindRouter.skySection)
+
+                                switch bindRouter.skySection {
+                                case .skyMoon:
+                                    SkyMoonView(selectedDate: $selectedDate)
+                                case .calendarNasa:
+                                    SpaceCalendarView()
+                                case .encyclopedia:
+                                    SpaceEncyclopediaView()
+                                }
                             }
                         }
                         .padding(.horizontal, 16)
-                        .padding(.bottom, 24)
+                        .padding(.top, 20)
+                        .padding(.bottom, 28)
+                        .background(
+                            RoundedRectangle(cornerRadius: 32, style: .continuous)
+                                .fill(palette.bgTop)
+                        )
+                        .offset(y: -22)
+                    }
+                }
+                .ignoresSafeArea(edges: .top)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    // MARK: - Deep Nordic Teal Curved Top Header
+    private var nordicDarkHeader: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                HStack(spacing: 6) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.caption)
+                    Text(userProfile.selectedCityName)
+                        .font(.caption.bold())
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Color.white.opacity(0.14)))
+                .foregroundStyle(.white)
+
+                Spacer()
+
+                Button {
+                    Task { await nasaService.refresh() }
+                    CoreHapticsEngine.shared.playLightTap()
+                } label: {
+                    Circle()
+                        .fill(Color.white.opacity(0.14))
+                        .frame(width: 36, height: 36)
+                        .overlay(
+                            Image(systemName: "arrow.clockwise")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("استكشف السماء")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(.white)
+                Text("والنوم العميق")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(Color(red: 0.65, green: 0.90, blue: 0.94))
+            }
+
+            // Crisp White Pill Search Bar
+            HStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(Color(red: 0.36, green: 0.47, blue: 0.50))
+                    TextField("ابحث عن كوكب، ظاهرة، أو صوت...", text: $searchQuery)
+                        .textFieldStyle(.plain)
+                        .foregroundStyle(Color(red: 0.031, green: 0.184, blue: 0.231))
+                    if !searchQuery.isEmpty {
+                        Button {
+                            searchQuery = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(Color(red: 0.36, green: 0.47, blue: 0.50))
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Capsule().fill(Color.white))
+
+                Button {
+                    withAnimation {
+                        let all = SkySpaceSection.allCases
+                        if let idx = all.firstIndex(of: router.skySection) {
+                            router.skySection = all[(idx + 1) % all.count]
+                        }
+                    }
+                    CoreHapticsEngine.shared.playLightTap()
+                } label: {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 44, height: 44)
+                        .overlay(
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(Color(red: 0.031, green: 0.184, blue: 0.231))
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 60)
+        .padding(.bottom, 42)
+        .background(palette.heroGradient)
+    }
+
+    // MARK: - Editorial Bento Grid (Screen 2)
+    private var editorialBentoGrid: some View {
+        VStack(spacing: 14) {
+            // Featured 360° Interactive Sky Dome Card
+            ZStack(alignment: .bottomLeading) {
+                SkyDomeMapView(date: selectedDate)
+                    .frame(height: 210)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+
+                LinearGradient(
+                    colors: [Color.black.opacity(0.05), Color(red: 0.02, green: 0.12, blue: 0.16).opacity(0.88)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .allowsHitTesting(false)
+
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("فلك علمي تفاعلي 360°")
+                            .font(.caption2.bold())
+                            .foregroundStyle(Color(red: 0.65, green: 0.90, blue: 0.94))
+                        Text("خريطة السماء والكواكب الآن")
+                            .font(.headline.bold())
+                            .foregroundStyle(.white)
+                        Text("مواقع الكواكب، القمر، وحالة الرصد لمدينة \(userProfile.selectedCityName)")
+                            .font(.caption2)
+                            .foregroundStyle(Color.white.opacity(0.82))
+                    }
+
+                    Spacer()
+
+                    Button {
+                        withAnimation { router.skySection = .skyMoon }
+                        CoreHapticsEngine.shared.playLightTap()
+                    } label: {
+                        MadarCircularArrowBadge(size: 36)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(16)
+            }
+            .overlay(alignment: .topTrailing) {
+                DatePicker("", selection: $selectedDate, displayedComponents: .date)
+                    .labelsHidden()
+                    .colorScheme(.dark)
+                    .padding(10)
+            }
+
+            // Two-Column Bento Cards: Sleep Sounds + Space Academy
+            HStack(spacing: 12) {
+                Button {
+                    router.openFocus(.sleep)
+                } label: {
+                    ZStack(alignment: .bottomLeading) {
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.04, green: 0.14, blue: 0.19),
+                                Color(red: 0.13, green: 0.25, blue: 0.27)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        Image(systemName: "moon.stars.fill")
+                            .font(.system(size: 56))
+                            .foregroundStyle(Color.white.opacity(0.14))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            .padding(14)
+
+                        HStack(alignment: .bottom) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("أصوات النوم")
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(.white)
+                                Text("20 صوتاً + دمج")
+                                    .font(.caption2)
+                                    .foregroundStyle(Color.white.opacity(0.80))
+                            }
+                            Spacer(minLength: 4)
+                            MadarCircularArrowBadge(size: 30)
+                        }
+                        .padding(14)
+                    }
+                    .frame(height: 152)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    router.openMore(0)
+                } label: {
+                    ZStack(alignment: .bottomLeading) {
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.03, green: 0.18, blue: 0.28),
+                                Color(red: 0.07, green: 0.35, blue: 0.45)
+                            ],
+                            startPoint: .topTrailing,
+                            endPoint: .bottomLeading
+                        )
+                        Image(systemName: "graduationcap.fill")
+                            .font(.system(size: 54))
+                            .foregroundStyle(Color.white.opacity(0.14))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            .padding(14)
+
+                        HStack(alignment: .bottom) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("موسوعة الفضاء")
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(.white)
+                                Text("أكاديمية واختبارات")
+                                    .font(.caption2)
+                                    .foregroundStyle(Color.white.opacity(0.80))
+                            }
+                            Spacer(minLength: 4)
+                            MadarCircularArrowBadge(size: 30)
+                        }
+                        .padding(14)
+                    }
+                    .frame(height: 152)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+
+            // Mint-Ice Horizontal Banner: Calculators & Comparisons
+            Button {
+                withAnimation { router.skySection = .encyclopedia }
+                CoreHapticsEngine.shared.playLightTap()
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("حاسبة المسافات ومقارنة الكواكب")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(palette.textPrimary)
+                        Text("سنة ضوئية • تقويم القمر والكسوف")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    Spacer()
+                    MadarCircularArrowBadge(
+                        background: palette.surface,
+                        foreground: palette.accentGold,
+                        size: 34
+                    )
+                }
+                .padding(16)
+                .background(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(palette.mintSurface)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(palette.border, lineWidth: 1)
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func sectionPillBar(selection: Binding<SkySpaceSection>) -> some View {
+        HStack(spacing: 8) {
+            ForEach(SkySpaceSection.allCases) { item in
+                let isSelected = selection.wrappedValue == item
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        selection.wrappedValue = item
+                    }
+                    CoreHapticsEngine.shared.playLightTap()
+                } label: {
+                    Text(item.rawValue)
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(
+                            Capsule().fill(isSelected ? palette.accentGold : palette.surface)
+                        )
+                        .overlay(
+                            Capsule().strokeBorder(palette.border, lineWidth: isSelected ? 0 : 1)
+                        )
+                        .foregroundStyle(isSelected ? palette.onAccent : palette.textPrimary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: - Live Search Across Planets, Events & Sleep Tracks
+    private var liveSearchResultsSection: some View {
+        let matchingPlanets = AstronomyEngine.planets.filter {
+            $0.nameAr.localizedCaseInsensitiveContains(trimmedSearch)
+                || $0.nameEn.localizedCaseInsensitiveContains(trimmedSearch)
+                || $0.factAr.localizedCaseInsensitiveContains(trimmedSearch)
+        }
+        let matchingEvents = AstronomyEngine.eventsCalendar.filter {
+            $0.titleAr.localizedCaseInsensitiveContains(trimmedSearch)
+                || $0.descriptionAr.localizedCaseInsensitiveContains(trimmedSearch)
+                || $0.categoryAr.localizedCaseInsensitiveContains(trimmedSearch)
+        }
+        let matchingSounds = SleepSoundTrack.library.filter {
+            $0.title.localizedCaseInsensitiveContains(trimmedSearch)
+                || $0.subtitle.localizedCaseInsensitiveContains(trimmedSearch)
+        }
+
+        return VStack(alignment: .leading, spacing: 14) {
+            if matchingPlanets.isEmpty && matchingEvents.isEmpty && matchingSounds.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.title2)
+                        .foregroundStyle(palette.textSecondary)
+                    Text("لم نجد نتائج مطابقة لـ «\(trimmedSearch)»")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(palette.textPrimary)
+                    Text("جرّب البحث عن: المشتري، زحل، البدر، شهب، مطر، أو بابور الجاز.")
+                        .font(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
+                .madarCard(palette)
+            }
+
+            if !matchingPlanets.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("الكواكب (\(matchingPlanets.count))")
+                        .font(.headline)
+                        .foregroundStyle(palette.textPrimary)
+                    ForEach(matchingPlanets) { planet in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(planet.nameAr) (\(planet.nameEn)) • \(planet.typeAr)")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(palette.accentBlue)
+                            Text(planet.factAr)
+                                .font(.caption)
+                                .foregroundStyle(palette.textPrimary)
+                            Text(planet.visibilityTipAr)
+                                .font(.caption2)
+                                .foregroundStyle(palette.textSecondary)
+                        }
+                        .madarCard(palette, cornerRadius: 18)
                     }
                 }
             }
-            .navigationTitle("السماء والفضاء")
-            .navigationBarTitleDisplayMode(.inline)
+
+            if !matchingEvents.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("الظواهر الفلكية (\(matchingEvents.count))")
+                        .font(.headline)
+                        .foregroundStyle(palette.textPrimary)
+                    ForEach(matchingEvents) { event in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(event.titleAr)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(palette.accentBlue)
+                            Text("\(event.displayDateAr) • \(event.categoryAr)")
+                                .font(.caption2.bold())
+                                .foregroundStyle(palette.textSecondary)
+                            Text(event.descriptionAr)
+                                .font(.caption)
+                                .foregroundStyle(palette.textPrimary)
+                        }
+                        .madarCard(palette, cornerRadius: 18)
+                    }
+                }
+            }
+
+            if !matchingSounds.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("أصوات النوم (\(matchingSounds.count))")
+                        .font(.headline)
+                        .foregroundStyle(palette.textPrimary)
+                    ForEach(matchingSounds) { track in
+                        Button {
+                            sleepMixer.startPreview(for: track, isPro: subscriptionManager.isPro)
+                            router.openFocus(.sleep)
+                        } label: {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle().fill(palette.mintSurface).frame(width: 40, height: 40)
+                                    Image(systemName: track.iconName).foregroundStyle(palette.accentGold)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(track.title)
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(palette.textPrimary)
+                                    Text(track.subtitle)
+                                        .font(.caption2)
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                                Spacer()
+                                Text("معاينة 5ث")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Capsule().fill(palette.accentGold))
+                                    .foregroundStyle(palette.onAccent)
+                            }
+                            .madarCard(palette, cornerRadius: 18)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
         }
     }
 }
 
 struct SkyMoonView: View {
     @Environment(ThemeManager.self) private var themeManager
-    @Environment(UserProfileStore.self) private var userProfile
-
-    @State private var selectedDate: Date = Date()
+    @Binding var selectedDate: Date
 
     private var palette: MadarPalette { themeManager.palette }
     private var moon: LunarTelemetry { AstronomyEngine.lunarTelemetry(for: selectedDate) }
@@ -63,30 +475,12 @@ struct SkyMoonView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            // Interactive Night Sky Dome
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Label("خريطة السماء — \(userProfile.selectedCityName)", systemImage: "scope")
-                        .font(.headline)
-                        .foregroundStyle(palette.accentBlue)
-                    Spacer()
-                    DatePicker("", selection: $selectedDate, displayedComponents: .date)
-                        .labelsHidden()
-                        .tint(palette.accentGold)
-                }
-
-                SkyDomeMapView(date: selectedDate)
-                    .frame(height: 230)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            }
-            .madarCard(palette)
-
             // Live Moon Phase Card
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("طور القمر اليوم")
                         .font(.caption.bold())
-                        .foregroundStyle(palette.accentGold)
+                        .foregroundStyle(palette.accentBlue)
                     Text("\(moon.phaseNameAr) • \(moon.illuminationPercent)%")
                         .font(.title3.bold())
                         .foregroundStyle(palette.textPrimary)
@@ -98,7 +492,7 @@ struct SkyMoonView: View {
                         .foregroundStyle(palette.textSecondary)
                 }
                 Spacer()
-                MoonDiscView(phaseFraction: moon.phaseFraction, size: 88)
+                MoonDiscView(phaseFraction: moon.phaseFraction, size: 84)
             }
             .madarCard(palette)
 
@@ -111,19 +505,19 @@ struct SkyMoonView: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     ForEach(milestones) { ms in
                         HStack(spacing: 10) {
-                            MoonDiscView(phaseFraction: ms.phaseFraction, size: 38)
+                            MoonDiscView(phaseFraction: ms.phaseFraction, size: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(ms.titleAr)
                                     .font(.caption.bold())
                                     .foregroundStyle(palette.textPrimary)
                                 Text(ms.dateLabel)
-                                    .font(.caption2)
-                                    .foregroundStyle(palette.accentGold)
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(palette.accentBlue)
                             }
                             Spacer()
                         }
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(palette.surfaceElevated))
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.surfaceElevated))
                     }
                 }
             }
@@ -137,15 +531,17 @@ struct SkyMoonView: View {
 
                 ForEach(["venus", "jupiter", "saturn", "mars"], id: \.self) { pid in
                     if let p = AstronomyEngine.planets.first(where: { $0.id == pid }) {
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 3) {
                             Text(p.nameAr)
                                 .font(.subheadline.bold())
-                                .foregroundStyle(palette.accentGold)
+                                .foregroundStyle(palette.accentBlue)
                             Text(p.visibilityTipAr)
                                 .font(.caption)
                                 .foregroundStyle(palette.textSecondary)
                         }
-                        .padding(.vertical, 3)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.surfaceElevated))
                     }
                 }
             }
@@ -161,8 +557,8 @@ struct SkyDomeMapView: View {
         ZStack {
             RadialGradient(
                 colors: [
-                    Color(red: 0.08, green: 0.20, blue: 0.44),
-                    Color(red: 0.02, green: 0.05, blue: 0.14)
+                    Color(red: 0.06, green: 0.28, blue: 0.36),
+                    Color(red: 0.02, green: 0.11, blue: 0.16)
                 ],
                 center: .center,
                 startRadius: 10,
@@ -173,17 +569,15 @@ struct SkyDomeMapView: View {
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
                 let maxR = min(size.width, size.height) * 0.42
 
-                // Coordinate circles
                 for mult in [0.45, 0.72, 1.0] {
                     let r = maxR * mult
                     ctx.stroke(
                         Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)),
-                        with: .color(Color.white.opacity(mult == 1.0 ? 0.22 : 0.10)),
+                        with: .color(Color.white.opacity(mult == 1.0 ? 0.24 : 0.12)),
                         style: StrokeStyle(lineWidth: 1, dash: mult == 1.0 ? [4, 4] : [])
                     )
                 }
 
-                // Deterministic subtle starfield
                 for i in 0..<38 {
                     let fx = Double((i * 73) % 100) / 100.0
                     let fy = Double((i * 41) % 100) / 100.0
@@ -191,11 +585,10 @@ struct SkyDomeMapView: View {
                     let dotR = i % 5 == 0 ? 1.8 : 1.0
                     ctx.fill(
                         Path(ellipseIn: CGRect(x: pt.x, y: pt.y, width: dotR, height: dotR)),
-                        with: .color(Color.white.opacity(i % 4 == 0 ? 0.85 : 0.4))
+                        with: .color(Color.white.opacity(i % 4 == 0 ? 0.85 : 0.42))
                     )
                 }
 
-                // Plot key solar system bodies by date angle
                 let bodies: [(String, Double, Color, CGFloat)] = [
                     ("الشمس", Double(Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1), .yellow, 7),
                     ("القمر", AstronomyEngine.lunarTelemetry(for: date).phaseFraction * 360.0, .white, 6),
@@ -230,18 +623,17 @@ struct SpaceCalendarView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            // NASA APOD Card
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Label("صورة الفضاء اليومية • NASA", systemImage: "photo.on.rectangle.angled")
                         .font(.headline)
-                        .foregroundStyle(palette.accentGold)
+                        .foregroundStyle(palette.accentBlue)
                     Spacer()
                     Button {
                         Task { await nasaService.refresh() }
                     } label: {
                         Image(systemName: "arrow.clockwise")
-                            .foregroundStyle(palette.accentGold)
+                            .foregroundStyle(palette.accentBlue)
                     }
                 }
 
@@ -255,7 +647,7 @@ struct SpaceCalendarView: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(height: 185)
-                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         default:
                             nasaFallbackBanner
                         }
@@ -275,7 +667,6 @@ struct SpaceCalendarView: View {
             }
             .madarCard(palette)
 
-            // Upcoming Celestial Events Calendar
             VStack(alignment: .leading, spacing: 12) {
                 Label("التقويم الفلكي والتنبيهات", systemImage: "calendar.badge.clock")
                     .font(.headline)
@@ -284,7 +675,7 @@ struct SpaceCalendarView: View {
                 if let msg = notificationManager.statusMessage {
                     Text(msg)
                         .font(.caption)
-                        .foregroundStyle(palette.accentGold)
+                        .foregroundStyle(palette.accentBlue)
                 }
 
                 ForEach(AstronomyEngine.upcomingEvents()) { event in
@@ -297,7 +688,7 @@ struct SpaceCalendarView: View {
                                     .foregroundStyle(palette.textPrimary)
                                 Text("\(event.displayDateAr) • \(event.categoryAr)")
                                     .font(.caption2.bold())
-                                    .foregroundStyle(palette.accentGold)
+                                    .foregroundStyle(palette.accentBlue)
                             }
                             Spacer()
                             Button {
@@ -307,8 +698,8 @@ struct SpaceCalendarView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(Capsule().fill(isAlertOn ? palette.accentGold : palette.surfaceElevated))
-                                    .foregroundStyle(isAlertOn ? Color.black : palette.textPrimary)
+                                    .background(Capsule().fill(isAlertOn ? palette.accentGold : palette.surface))
+                                    .foregroundStyle(isAlertOn ? palette.onAccent : palette.textPrimary)
                             }
                             .buttonStyle(.plain)
                         }
@@ -317,7 +708,7 @@ struct SpaceCalendarView: View {
                             .foregroundStyle(palette.textSecondary)
                     }
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(palette.surfaceElevated.opacity(0.75)))
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.surfaceElevated))
                 }
             }
             .madarCard(palette)
@@ -326,18 +717,12 @@ struct SpaceCalendarView: View {
 
     private var nasaFallbackBanner: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 14)
-                .fill(
-                    LinearGradient(
-                        colors: [Color(red: 0.09, green: 0.24, blue: 0.50), Color(red: 0.03, green: 0.07, blue: 0.16)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(palette.heroGradient)
             VStack(spacing: 6) {
                 Image(systemName: "globe.europe.africa.fill")
                     .font(.system(size: 36))
-                    .foregroundStyle(palette.accentGold)
+                    .foregroundStyle(Color(red: 0.65, green: 0.90, blue: 0.94))
                 Text("مختارات الفضاء العلمية اليومية")
                     .font(.caption.bold())
                     .foregroundStyle(.white)
@@ -359,11 +744,10 @@ struct SpaceEncyclopediaView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            // Planet Comparison Tool
             VStack(alignment: .leading, spacing: 12) {
                 Label("مقارنة الكواكب العلمية", systemImage: "circle.grid.2x1.fill")
                     .font(.headline)
-                    .foregroundStyle(palette.accentGold)
+                    .foregroundStyle(palette.accentBlue)
 
                 HStack {
                     Picker("الكوكب الأول", selection: $planetAId) {
@@ -391,11 +775,10 @@ struct SpaceEncyclopediaView: View {
                 let ratio = Double(planetB.diameterKm) / Double(max(1, planetA.diameterKm))
                 Text("النتيجة: قطر \(planetB.nameAr) يعادل \(String(format: "%.2f", ratio)) مرة قطر \(planetA.nameAr).")
                     .font(.caption.bold())
-                    .foregroundStyle(palette.accentGold)
+                    .foregroundStyle(palette.accentBlue)
             }
             .madarCard(palette)
 
-            // Astronomical Distance Converter
             VStack(alignment: .leading, spacing: 10) {
                 Label("محوّل المسافات الفضائية", systemImage: "ruler.fill")
                     .font(.headline)
@@ -404,8 +787,8 @@ struct SpaceEncyclopediaView: View {
                 TextField("أدخل المسافة بالسنة الضوئية (مثلاً 4.24)", text: $lightYearsInput)
                     .keyboardType(.decimalPad)
                     .textFieldStyle(.plain)
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(palette.surfaceElevated))
+                    .padding(11)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.surfaceElevated))
                     .foregroundStyle(palette.textPrimary)
 
                 let ly = Double(lightYearsInput.replacingOccurrences(of: ",", with: ".")) ?? 0
@@ -434,7 +817,6 @@ struct SpaceEncyclopediaView: View {
             }
             .madarCard(palette)
 
-            // Solar System Cards
             VStack(alignment: .leading, spacing: 10) {
                 Label("موسوعة المجموعة الشمسية", systemImage: "globe.americas.fill")
                     .font(.headline)
@@ -445,13 +827,13 @@ struct SpaceEncyclopediaView: View {
                         HStack {
                             Text("\(p.nameAr) (\(p.nameEn))")
                                 .font(.subheadline.bold())
-                                .foregroundStyle(palette.accentGold)
+                                .foregroundStyle(palette.accentBlue)
                             Spacer()
                             Text(p.typeAr)
                                 .font(.caption2)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
-                                .background(Capsule().fill(palette.surfaceElevated))
+                                .background(Capsule().fill(palette.surface))
                                 .foregroundStyle(palette.textSecondary)
                         }
                         Text(p.factAr)
@@ -459,7 +841,7 @@ struct SpaceEncyclopediaView: View {
                             .foregroundStyle(palette.textPrimary)
                     }
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(palette.surfaceElevated.opacity(0.65)))
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.surfaceElevated))
                 }
             }
             .madarCard(palette)

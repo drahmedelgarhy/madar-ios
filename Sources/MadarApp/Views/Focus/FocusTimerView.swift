@@ -78,7 +78,7 @@ struct FocusTimerView: View {
                                 RoundedRectangle(cornerRadius: 12)
                                     .fill(selectedMinutes == mins ? palette.accentGold : palette.surfaceElevated)
                             )
-                            .foregroundStyle(selectedMinutes == mins ? Color.black : palette.textPrimary)
+                            .foregroundStyle(selectedMinutes == mins ? palette.onAccent : palette.textPrimary)
                     }
                     .buttonStyle(.plain)
                 }
@@ -97,7 +97,7 @@ struct FocusTimerView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                         .background(RoundedRectangle(cornerRadius: 14).fill(isRunning ? Color.red.opacity(0.85) : palette.accentGold))
-                        .foregroundStyle(isRunning ? Color.white : Color.black)
+                        .foregroundStyle(isRunning ? Color.white : palette.onAccent)
                 }
             }
 

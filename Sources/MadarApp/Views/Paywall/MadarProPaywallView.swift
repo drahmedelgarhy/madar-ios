@@ -75,7 +75,7 @@ struct MadarProPaywallView: View {
                                     }
                                     .buttonStyle(.borderedProminent)
                                     .tint(palette.accentGold)
-                                    .foregroundStyle(.black)
+                                    .foregroundStyle(palette.onAccent)
                                 }
                             }
                             .madarCard(palette)
@@ -106,7 +106,7 @@ struct MadarProPaywallView: View {
                                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                                 .fill(product.id == SubscriptionManager.yearlyProductID ? palette.accentGold : palette.surfaceElevated)
                                         )
-                                        .foregroundStyle(product.id == SubscriptionManager.yearlyProductID ? Color.black : palette.textPrimary)
+                                        .foregroundStyle(product.id == SubscriptionManager.yearlyProductID ? palette.onAccent : palette.textPrimary)
                                     }
                                     .buttonStyle(.plain)
                                     .disabled(subscriptionManager.isLoading)

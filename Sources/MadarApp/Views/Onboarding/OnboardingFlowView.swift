@@ -6,6 +6,7 @@ struct OnboardingFlowView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var step = 1
+    @State private var displayName = ""
     @State private var selectedCity = "القاهرة"
     @State private var selectedGoals: Set<String> = ["النوم العميق وأصوات الاسترخاء", "متابعة القمر والظواهر الفلكية"]
     @State private var didInit = false
@@ -45,7 +46,7 @@ struct OnboardingFlowView: View {
                             .font(.subheadline.bold())
                             .padding(.horizontal, 20)
                             .padding(.vertical, 14)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(palette.surfaceElevated))
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.surfaceElevated))
                             .foregroundStyle(palette.textPrimary)
                         }
 
@@ -61,8 +62,8 @@ struct OnboardingFlowView: View {
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(palette.accentGold))
-                                .foregroundStyle(Color.black)
+                                .background(Capsule().fill(palette.accentGold))
+                                .foregroundStyle(palette.onAccent)
                         }
                     }
                     .padding(.horizontal, 20)
@@ -79,6 +80,7 @@ struct OnboardingFlowView: View {
             }
             .onAppear {
                 guard !didInit else { return }
+                displayName = userProfile.displayName
                 selectedCity = userProfile.selectedCityName
                 selectedGoals = Set(userProfile.focusGoals)
                 didInit = true
@@ -88,8 +90,18 @@ struct OnboardingFlowView: View {
 
     private var welcomeStep: some View {
         VStack(spacing: 18) {
-            MoonDiscView(phaseFraction: AstronomyEngine.lunarTelemetry().phaseFraction, size: 110)
-                .padding(.top, 12)
+            ZStack {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(palette.heroGradient)
+                    .frame(height: 170)
+                VStack(spacing: 10) {
+                    MoonDiscView(phaseFraction: AstronomyEngine.lunarTelemetry().phaseFraction, size: 92)
+                    Text("مَدار • النسخة 2.0")
+                        .font(.caption.bold())
+                        .foregroundStyle(Color.white.opacity(0.85))
+                }
+            }
+            .padding(.top, 8)
 
             Text("أهلاً بك في مدار")
                 .font(.largeTitle.bold())
@@ -113,8 +125,24 @@ struct OnboardingFlowView: View {
 
     private var cityStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("اختر مدينتك لخريطة السماء")
+            Text("خصّص تجربتك ومدينتك")
                 .font(.title2.bold())
+                .foregroundStyle(palette.textPrimary)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("الاسم المعروض في التحية (اختياري)")
+                    .font(.caption.bold())
+                    .foregroundStyle(palette.textSecondary)
+                TextField("مثلاً: أحمد", text: $displayName)
+                    .textFieldStyle(.plain)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+                    .foregroundStyle(palette.textPrimary)
+            }
+
+            Text("اختر مدينتك لخريطة السماء")
+                .font(.headline)
                 .foregroundStyle(palette.textPrimary)
 
             Text("تساعدنا مدينتك في عرض عنوان لوحة الرصد الفلكية ومواعيد الظواهر السماوية بشكل منظم.")
@@ -132,8 +160,9 @@ struct OnboardingFlowView: View {
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(active ? palette.accentGold : palette.surfaceElevated))
-                            .foregroundStyle(active ? Color.black : palette.textPrimary)
+                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(active ? palette.accentGold : palette.surface))
+                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+                            .foregroundStyle(active ? palette.onAccent : palette.textPrimary)
                     }
                     .buttonStyle(.plain)
                 }
@@ -160,14 +189,15 @@ struct OnboardingFlowView: View {
                     HStack {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
-                            .foregroundStyle(isSelected ? Color.black : palette.accentGold)
+                            .foregroundStyle(isSelected ? palette.onAccent : palette.accentGold)
                         Text(goal)
                             .font(.subheadline.weight(.semibold))
                         Spacer()
                     }
                     .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(isSelected ? palette.accentGold : palette.surfaceElevated))
-                    .foregroundStyle(isSelected ? Color.black : palette.textPrimary)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(isSelected ? palette.accentGold : palette.surface))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+                    .foregroundStyle(isSelected ? palette.onAccent : palette.textPrimary)
                 }
                 .buttonStyle(.plain)
             }
@@ -176,9 +206,14 @@ struct OnboardingFlowView: View {
 
     private func featureHighlight(_ symbol: String, _ text: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .foregroundStyle(palette.accentGold)
-                .frame(width: 24)
+            ZStack {
+                Circle()
+                    .fill(palette.mintSurface)
+                    .frame(width: 34, height: 34)
+                Image(systemName: symbol)
+                    .font(.subheadline)
+                    .foregroundStyle(palette.accentGold)
+            }
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(palette.textPrimary)
@@ -187,6 +222,7 @@ struct OnboardingFlowView: View {
     }
 
     private func saveAndFinish() {
+        userProfile.displayName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         userProfile.selectedCityName = selectedCity
         userProfile.focusGoals = Array(selectedGoals)
         userProfile.hasCompletedOnboarding = true
