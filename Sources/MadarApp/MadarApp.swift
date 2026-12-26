@@ -10,6 +10,7 @@ struct MadarApp: App {
     @State private var sleepMixer = SleepSoundMixerEngine()
     @State private var nasaService = NasaApodService()
     @State private var notificationManager = CelestialNotificationManager()
+    @State private var articlesService = MadarArticlesService()
 
     var body: some Scene {
         WindowGroup {
@@ -21,6 +22,7 @@ struct MadarApp: App {
                 .environment(sleepMixer)
                 .environment(nasaService)
                 .environment(notificationManager)
+                .environment(articlesService)
                 .environment(\.layoutDirection, .rightToLeft)
                 .preferredColorScheme(themeManager.preferredColorScheme)
         }

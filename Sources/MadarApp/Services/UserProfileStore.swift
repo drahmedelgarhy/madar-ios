@@ -7,12 +7,13 @@ final class UserProfileStore {
     private static let goalsKey = "madar.user.goals.v2"
     private static let nameKey = "madar.user.display_name.v2"
     private static let cityKey = "madar.user.city.v2"
+    private static let birthDateKey = "madar.user.birth_date.v2"
 
     static let availableGoals: [String] = [
         "النوم العميق وأصوات الاسترخاء",
         "رفع التركيز العميق والإنتاجية",
         "تنظيم المزاج والطاقة اليومية",
-        "متابعة القمر والظواهر الفلكية",
+        "متابعة القمر وخريطة السماء الفلكية",
         "التدوين اليومي الآمن بـ Face ID"
     ]
 
@@ -37,11 +38,27 @@ final class UserProfileStore {
         didSet { UserDefaults.standard.set(selectedCityName, forKey: Self.cityKey) }
     }
 
+    var birthDate: Date {
+        didSet { UserDefaults.standard.set(birthDate.timeIntervalSince1970, forKey: Self.birthDateKey) }
+    }
+
     init() {
         let d = UserDefaults.standard
         self.hasCompletedOnboarding = d.bool(forKey: Self.onboardedKey)
-        self.focusGoals = d.stringArray(forKey: Self.goalsKey) ?? ["النوم العميق وأصوات الاسترخاء", "متابعة القمر والظواهر الفلكية"]
+        self.focusGoals = d.stringArray(forKey: Self.goalsKey) ?? ["النوم العميق وأصوات الاسترخاء", "متابعة القمر وخريطة السماء الفلكية"]
         self.displayName = d.string(forKey: Self.nameKey) ?? ""
         self.selectedCityName = d.string(forKey: Self.cityKey) ?? "القاهرة"
+
+        let savedBirth = d.double(forKey: Self.birthDateKey)
+        if savedBirth > 0 {
+            self.birthDate = Date(timeIntervalSince1970: savedBirth)
+        } else {
+            var comps = DateComponents()
+            comps.year = 1995
+            comps.month = 5
+            comps.day = 15
+            comps.hour = 12
+            self.birthDate = Calendar(identifier: .gregorian).date(from: comps) ?? Date()
+        }
     }
 }

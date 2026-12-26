@@ -2,8 +2,9 @@ import SwiftUI
 
 enum SkySpaceSection: String, CaseIterable, Identifiable {
     case skyMoon = "السماء والقمر"
+    case birthChart = "خريطة الميلاد"
     case calendarNasa = "التقويم وناسا"
-    case encyclopedia = "الكواكب والأدوات"
+    case encyclopedia = "الكواكب"
 
     var id: String { rawValue }
 }
@@ -45,6 +46,8 @@ struct SkySpaceHubView: View {
                                 switch bindRouter.skySection {
                                 case .skyMoon:
                                     SkyMoonView(selectedDate: $selectedDate)
+                                case .birthChart:
+                                    BirthSkyChartView()
                                 case .calendarNasa:
                                     SpaceCalendarView()
                                 case .encyclopedia:
@@ -247,7 +250,8 @@ struct SkySpaceHubView: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    router.openMore(0)
+                    withAnimation { router.skySection = .birthChart }
+                    CoreHapticsEngine.shared.playLightTap()
                 } label: {
                     ZStack(alignment: .bottomLeading) {
                         LinearGradient(
@@ -258,7 +262,7 @@ struct SkySpaceHubView: View {
                             startPoint: .topTrailing,
                             endPoint: .bottomLeading
                         )
-                        Image(systemName: "graduationcap.fill")
+                        Image(systemName: "circle.dashed.inset.filled")
                             .font(.system(size: 54))
                             .foregroundStyle(Color.white.opacity(0.14))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -266,10 +270,10 @@ struct SkySpaceHubView: View {
 
                         HStack(alignment: .bottom) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("موسوعة الفضاء")
+                                Text("خريطة الميلاد")
                                     .font(.subheadline.bold())
                                     .foregroundStyle(.white)
-                                Text("أكاديمية واختبارات")
+                                Text("سماء ميلادك 360°")
                                     .font(.caption2)
                                     .foregroundStyle(Color.white.opacity(0.80))
                             }
@@ -284,17 +288,16 @@ struct SkySpaceHubView: View {
                 .buttonStyle(.plain)
             }
 
-            // Mint-Ice Horizontal Banner: Calculators & Comparisons
+            // Mint-Ice Horizontal Banner: Calculators & Articles
             Button {
-                withAnimation { router.skySection = .encyclopedia }
-                CoreHapticsEngine.shared.playLightTap()
+                router.openMore(0)
             } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("حاسبة المسافات ومقارنة الكواكب")
+                        Text("مجلة مدار ومقالات الفلك والنوم")
                             .font(.subheadline.bold())
                             .foregroundStyle(palette.textPrimary)
-                        Text("سنة ضوئية • تقويم القمر والكسوف")
+                        Text("مقالات متجددة عن الكوكبات، الرصد الليلي، والتركيز")
                             .font(.caption2)
                             .foregroundStyle(palette.textSecondary)
                     }
@@ -320,28 +323,31 @@ struct SkySpaceHubView: View {
     }
 
     private func sectionPillBar(selection: Binding<SkySpaceSection>) -> some View {
-        HStack(spacing: 8) {
-            ForEach(SkySpaceSection.allCases) { item in
-                let isSelected = selection.wrappedValue == item
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        selection.wrappedValue = item
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(SkySpaceSection.allCases) { item in
+                    let isSelected = selection.wrappedValue == item
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            selection.wrappedValue = item
+                        }
+                        CoreHapticsEngine.shared.playLightTap()
+                    } label: {
+                        Text(item.rawValue)
+                            .font(.caption.bold())
+                            .lineLimit(1)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(
+                                Capsule().fill(isSelected ? palette.accentGold : palette.surface)
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(palette.border, lineWidth: isSelected ? 0 : 1)
+                            )
+                            .foregroundStyle(isSelected ? palette.onAccent : palette.textPrimary)
                     }
-                    CoreHapticsEngine.shared.playLightTap()
-                } label: {
-                    Text(item.rawValue)
-                        .font(.caption.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(
-                            Capsule().fill(isSelected ? palette.accentGold : palette.surface)
-                        )
-                        .overlay(
-                            Capsule().strokeBorder(palette.border, lineWidth: isSelected ? 0 : 1)
-                        )
-                        .foregroundStyle(isSelected ? palette.onAccent : palette.textPrimary)
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
     }

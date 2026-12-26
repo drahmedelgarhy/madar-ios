@@ -8,6 +8,7 @@ struct TodayDashboardView: View {
     @Environment(UserProfileStore.self) private var userProfile
     @Environment(SleepSoundMixerEngine.self) private var sleepMixer
     @Environment(CelestialNotificationManager.self) private var notificationManager
+    @Environment(MadarArticlesService.self) private var articlesService
     @Environment(MadarNavigationRouter.self) private var router
     @Environment(\.modelContext) private var modelContext
 
@@ -40,6 +41,7 @@ struct TodayDashboardView: View {
                         moonSkyHeroCard
                         balanceOverviewCard
                         quickAccessSection
+                        featuredArticleStripCard
                         widgetsSiriStripCard
                         morningRoutineBanner
                         moodCheckInCard
@@ -125,7 +127,7 @@ struct TodayDashboardView: View {
                 .overlay(Capsule().strokeBorder(palette.border, lineWidth: 1))
 
                 Button {
-                    router.openMore(1)
+                    router.openMore(2)
                 } label: {
                     ZStack(alignment: .topTrailing) {
                         Circle()
@@ -341,8 +343,8 @@ struct TodayDashboardView: View {
             }
 
             HStack(spacing: 8) {
-                quickAccessCircle(icon: "safari", label: "خريطة السماء") {
-                    router.openSky(.skyMoon)
+                quickAccessCircle(icon: "circle.dashed.inset.filled", label: "خريطة الميلاد") {
+                    router.openSky(.birthChart)
                 }
                 quickAccessCircle(icon: "music.note", label: "أصوات النوم") {
                     router.openFocus(.sleep)
@@ -376,6 +378,45 @@ struct TodayDashboardView: View {
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - 4b. Native Editorial Articles Strip Card
+    private var featuredArticleStripCard: some View {
+        let topArticle = articlesService.articles.first
+        return Button {
+            router.openMore(0)
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(palette.mintSurface)
+                        .frame(width: 44, height: 44)
+                    Image(systemName: "book.pages.fill")
+                        .font(.title3)
+                        .foregroundStyle(palette.accentGold)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("مجلة مدار • مقالات متجددة")
+                        .font(.caption.bold())
+                        .foregroundStyle(palette.accentBlue)
+                    Text(topArticle?.title ?? "مقالات النوم العميق والفلك والكوكبات")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                }
+
+                Spacer()
+
+                MadarCircularArrowBadge(
+                    background: palette.mintSurface,
+                    foreground: palette.accentGold,
+                    size: 32
+                )
+            }
+            .madarCard(palette, cornerRadius: 22)
         }
         .buttonStyle(.plain)
     }

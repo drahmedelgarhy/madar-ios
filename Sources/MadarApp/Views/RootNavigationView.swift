@@ -210,21 +210,24 @@ struct MoreHubView: View {
 
                 VStack(spacing: 12) {
                     Picker("القسم", selection: $bindRouter.moreSection) {
-                        Text("الشخصية والأكاديمية").tag(0)
-                        Text("الإعدادات والاشتراك").tag(1)
+                        Text("مجلة مدار").tag(0)
+                        Text("الأكاديمية").tag(1)
+                        Text("الإعدادات").tag(2)
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
 
                     if bindRouter.moreSection == 0 {
+                        MadarArticlesView()
+                    } else if bindRouter.moreSection == 1 {
                         PersonalityHubContentView()
                     } else {
                         SettingsContentView()
                     }
                 }
             }
-            .navigationTitle("المزيد")
+            .navigationTitle("المكتبة والمزيد")
             .navigationBarTitleDisplayMode(.inline)
         }
     }
