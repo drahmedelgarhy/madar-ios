@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SkySpaceSection: String, CaseIterable, Identifiable {
     case skyMoon = "السماء والقمر"
+    case dailyZodiac = "برجك اليومي"
     case birthChart = "خريطة الميلاد"
     case calendarNasa = "التقويم وناسا"
     case encyclopedia = "الكواكب"
@@ -14,6 +15,7 @@ struct SkySpaceHubView: View {
     @Environment(UserProfileStore.self) private var userProfile
     @Environment(NasaApodService.self) private var nasaService
     @Environment(SleepSoundMixerEngine.self) private var sleepMixer
+    @Environment(DailyZodiacService.self) private var zodiacService
     @Environment(SubscriptionManager.self) private var subscriptionManager
     @Environment(MadarNavigationRouter.self) private var router
 
@@ -40,12 +42,16 @@ struct SkySpaceHubView: View {
                             if !trimmedSearch.isEmpty {
                                 liveSearchResultsSection
                             } else {
-                                editorialBentoGrid
                                 sectionPillBar(selection: $bindRouter.skySection)
+                                if bindRouter.skySection == .skyMoon {
+                                    editorialBentoGrid
+                                }
 
                                 switch bindRouter.skySection {
                                 case .skyMoon:
                                     SkyMoonView(selectedDate: $selectedDate)
+                                case .dailyZodiac:
+                                    DailyZodiacEnergyView()
                                 case .birthChart:
                                     BirthSkyChartView()
                                 case .calendarNasa:
@@ -368,9 +374,14 @@ struct SkySpaceHubView: View {
             $0.title.localizedCaseInsensitiveContains(trimmedSearch)
                 || $0.subtitle.localizedCaseInsensitiveContains(trimmedSearch)
         }
+        let matchingSigns = MadarZodiacSign.allCases.filter {
+            $0.nameAr.localizedCaseInsensitiveContains(trimmedSearch)
+                || $0.fullNameAr.localizedCaseInsensitiveContains(trimmedSearch)
+                || $0.elementAr.localizedCaseInsensitiveContains(trimmedSearch)
+        }
 
         return VStack(alignment: .leading, spacing: 14) {
-            if matchingPlanets.isEmpty && matchingEvents.isEmpty && matchingSounds.isEmpty {
+            if matchingPlanets.isEmpty && matchingEvents.isEmpty && matchingSounds.isEmpty && matchingSigns.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .font(.title2)
@@ -384,6 +395,41 @@ struct SkySpaceHubView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .madarCard(palette)
+            }
+
+            if !matchingSigns.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("برجك اليومي وطاقة اليوم (\(matchingSigns.count))")
+                        .font(.headline)
+                        .foregroundStyle(palette.textPrimary)
+                    ForEach(matchingSigns) { sign in
+                        Button {
+                            zodiacService.selectSign(sign)
+                            searchQuery = ""
+                            withAnimation { router.skySection = .dailyZodiac }
+                            CoreHapticsEngine.shared.playLightTap()
+                        } label: {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle().fill(palette.mintSurface).frame(width: 40, height: 40)
+                                    Text(sign.symbol).font(.title3)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(sign.fullNameAr)
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(palette.textPrimary)
+                                    Text("\(sign.elementAr) • \(sign.dateRangeAr)")
+                                        .font(.caption2)
+                                        .foregroundStyle(palette.textSecondary)
+                                }
+                                Spacer()
+                                MadarCircularArrowBadge(background: palette.mintSurface, foreground: palette.accentGold, size: 30)
+                            }
+                            .madarCard(palette, cornerRadius: 18)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
 
             if !matchingPlanets.isEmpty {

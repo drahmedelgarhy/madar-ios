@@ -96,7 +96,7 @@ struct OnboardingFlowView: View {
                     .frame(height: 170)
                 VStack(spacing: 10) {
                     MoonDiscView(phaseFraction: AstronomyEngine.lunarTelemetry().phaseFraction, size: 92)
-                    Text("مَدار • النسخة 2.1")
+                    Text("مَدار • النسخة 2.2")
                         .font(.caption.bold())
                         .foregroundStyle(Color.white.opacity(0.85))
                 }
@@ -114,6 +114,7 @@ struct OnboardingFlowView: View {
                 .lineSpacing(5)
 
             VStack(alignment: .leading, spacing: 12) {
+                featureHighlight("sun.and.horizon.fill", "برجك اليومي وطاقة اليوم للـ 12 برجاً مع ويدجت يومي متجدد تلقائياً")
                 featureHighlight("moon.fill", "خريطة السماء الليلية وأطوار القمر وصورة NASA اليومية")
                 featureHighlight("headphones", "مكتبة \(SleepSoundTrack.library.count) صوتاً استوديو للنوم العميق (الغسالات، بابور الجاز، المطر والبحر)")
                 featureHighlight("timer", "مؤقت التركيز على Dynamic Island وجلسات التنفس الموجه")

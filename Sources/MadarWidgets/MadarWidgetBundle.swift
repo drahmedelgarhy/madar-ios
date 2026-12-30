@@ -6,6 +6,7 @@ import WidgetKit
 struct MadarWidgetBundle: WidgetBundle {
     var body: some Widget {
         MadarDailyWidget()
+        MadarZodiacDailyWidget()
         MadarMoonWidget()
         MadarSpaceEventWidget()
         MadarFocusLiveActivity()

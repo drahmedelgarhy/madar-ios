@@ -27,6 +27,7 @@ struct MadarArticlesView: View {
         switch category {
         case "الكل": return "square.grid.2x2.fill"
         case "المحفوظات": return "bookmark.fill"
+        case "برجك اليومي وطاقة اليوم": return "sun.and.horizon.fill"
         case "النوم والتركيز": return "moon.zzz.fill"
         case "السماء والفضاء": return "safari.fill"
         case "الكوكبات وتطوير الذات": return "book.pages.fill"

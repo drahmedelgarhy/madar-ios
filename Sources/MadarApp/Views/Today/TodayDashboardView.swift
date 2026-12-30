@@ -10,6 +10,7 @@ struct TodayDashboardView: View {
     @Environment(CelestialNotificationManager.self) private var notificationManager
     @Environment(MadarArticlesService.self) private var articlesService
     @Environment(RemoteSectionsService.self) private var remoteSections
+    @Environment(DailyZodiacService.self) private var zodiacService
     @Environment(SubscriptionManager.self) private var subscriptionManager
     @Environment(MadarNavigationRouter.self) private var router
     @Environment(\.modelContext) private var modelContext
@@ -44,6 +45,7 @@ struct TodayDashboardView: View {
                         moonSkyHeroCard
                         balanceOverviewCard
                         quickAccessSection
+                        dailyZodiacHighlightCard
                         featuredArticleStripCard
                         dynamicRemoteSectionsSection
                         widgetsSiriStripCard
@@ -88,6 +90,7 @@ struct TodayDashboardView: View {
                         selectedMood = opt
                     }
                 }
+                zodiacService.syncSignFromBirthDateIfUnset(userProfile.birthDate)
                 syncWidgetSnapshot()
             }
         }
@@ -395,6 +398,55 @@ struct TodayDashboardView: View {
         .buttonStyle(.plain)
     }
 
+    // MARK: - 4a. Daily Zodiac & Energy Highlight Card
+    private var dailyZodiacHighlightCard: some View {
+        let g = zodiacService.currentGuide
+        let sign = zodiacService.selectedSign
+        return Button {
+            router.openSky(.dailyZodiac)
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(palette.heroGradient)
+                        .frame(width: 50, height: 50)
+                    Text(sign.symbol)
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text("برجك اليومي وطاقة اليوم")
+                            .font(.caption.bold())
+                            .foregroundStyle(palette.accentBlue)
+                        Text("• \(g.energyScore)%")
+                            .font(.caption.bold().monospacedDigit())
+                            .foregroundStyle(palette.successGreen)
+                    }
+                    Text("\(g.displayFullName): \(g.headlineAr)")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                    Text("12 برجاً • ويدجت يومي متجدد تلقائياً ومقالات يومية")
+                        .font(.caption2)
+                        .foregroundStyle(palette.textSecondary)
+                        .lineLimit(1)
+                }
+
+                Spacer()
+
+                MadarCircularArrowBadge(
+                    background: palette.mintSurface,
+                    foreground: palette.accentGold,
+                    size: 32
+                )
+            }
+            .madarCard(palette, cornerRadius: 22)
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - 4b. Native Editorial Articles Strip Card
     private var featuredArticleStripCard: some View {
         let topArticle = articlesService.articles.first
@@ -518,10 +570,10 @@ struct TodayDashboardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("4 ويدجت لشاشة القفل + Dynamic Island")
+                    Text("5 ويدجت لشاشة القفل + Dynamic Island")
                         .font(.subheadline.bold())
                         .foregroundStyle(palette.textPrimary)
-                    Text("طور القمر • الحدث الفلكي • مؤقت التركيز النشط")
+                    Text("برجك اليومي • طور القمر • الحدث الفلكي • مؤقت التركيز")
                         .font(.caption2)
                         .foregroundStyle(palette.textSecondary)
                 }

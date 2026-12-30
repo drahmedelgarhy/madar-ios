@@ -48,37 +48,82 @@ final class MadarArticlesService {
     var lastUpdatedLabel: String = "محدّث الآن"
 
     init() {
-        if let cached = Self.loadCached(), !cached.isEmpty {
-            self.articles = cached
-        } else {
-            self.articles = Self.embeddedArticles
-        }
+        let baseEditorial = Self.loadCached() ?? Self.embeddedArticles
+        let cachedDaily = Self.convertDailyArticles(from: DailyZodiacSharedStore.loadCachedEnvelope())
+        self.articles = Self.mergeArticles(daily: cachedDaily, editorial: baseEditorial)
         Task { await refresh() }
     }
 
     func refresh() async {
-        guard let url = URL(string: Self.feedURLString) else { return }
         isRefreshing = true
         defer { isRefreshing = false }
 
-        do {
-            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
-            req.setValue("application/json", forHTTPHeaderField: "Accept")
-            let (data, response) = try await URLSession.shared.data(for: req)
-            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-                return
-            }
-            let envelope = try JSONDecoder().decode(MadarArticlesFeedEnvelope.self, from: data)
-            if !envelope.articles.isEmpty {
-                self.articles = envelope.articles
-                self.lastUpdatedLabel = envelope.updatedAt
-                UserDefaults.standard.set(data, forKey: Self.cacheKey)
-            }
-        } catch {
-            if articles.isEmpty {
-                articles = Self.embeddedArticles
+        var editorial = Self.loadCached() ?? Self.embeddedArticles
+        if let url = URL(string: Self.feedURLString) {
+            do {
+                var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+                req.setValue("application/json", forHTTPHeaderField: "Accept")
+                let (data, response) = try await URLSession.shared.data(for: req)
+                if let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                   let envelope = try? JSONDecoder().decode(MadarArticlesFeedEnvelope.self, from: data),
+                   !envelope.articles.isEmpty {
+                    editorial = envelope.articles
+                    self.lastUpdatedLabel = envelope.updatedAt
+                    UserDefaults.standard.set(data, forKey: Self.cacheKey)
+                }
+            } catch {
+                // Keep cached editorial articles gracefully
             }
         }
+
+        let dailyFeed = await DailyZodiacSharedStore.fetchLatestFeed()
+        let dailyArticles = Self.convertDailyArticles(from: dailyFeed)
+        let merged = Self.mergeArticles(daily: dailyArticles, editorial: editorial)
+        if !merged.isEmpty {
+            self.articles = merged
+        }
+    }
+
+    private static func convertDailyArticles(from envelope: MadarDailyFeedEnvelope?) -> [MadarArticle] {
+        guard let day = DailyZodiacSharedStore.activeDay(from: envelope) else { return [] }
+        return day.articles.map { dto in
+            var paragraphs: [String] = []
+            if !dto.quickAnswerAr.isEmpty {
+                paragraphs.append(dto.quickAnswerAr)
+            }
+            for sec in dto.sections {
+                if !sec.heading.isEmpty && !sec.body.isEmpty {
+                    paragraphs.append("\(sec.heading): \(sec.body)")
+                } else if !sec.body.isEmpty {
+                    paragraphs.append(sec.body)
+                }
+            }
+            let wordCount = paragraphs.joined(separator: " ").split(separator: " ").count
+            let minutes = max(2, min(8, wordCount / 140))
+            return MadarArticle(
+                id: "daily-\(dto.slug)",
+                title: dto.titleAr,
+                subtitle: dto.quickAnswerAr,
+                category: dto.categoryLabelAr.isEmpty ? "برجك اليومي وطاقة اليوم" : dto.categoryLabelAr,
+                publishedAt: dto.dateArabic,
+                readingMinutes: minutes,
+                iconName: "sun.and.horizon.fill",
+                paragraphs: paragraphs.isEmpty ? [dto.titleAr] : paragraphs,
+                takeaways: dto.actionChecklist
+            )
+        }
+    }
+
+    private static func mergeArticles(daily: [MadarArticle], editorial: [MadarArticle]) -> [MadarArticle] {
+        var seen = Set<String>()
+        var combined: [MadarArticle] = []
+        // Put fresh daily zodiac articles first alongside evergreen editorial articles
+        for item in daily + editorial {
+            if seen.insert(item.id).inserted {
+                combined.append(item)
+            }
+        }
+        return combined
     }
 
     private static func loadCached() -> [MadarArticle]? {
