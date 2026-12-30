@@ -1,22 +1,26 @@
-Madar Deep Sleep Sound Library (20 Loops) — Verified Sources & Licenses
-=======================================================================
-rain.m4a             | Real field recording (Public domain) — File:Listening to Raindrops (1035382 - heavy loop).mp3 (Wikimedia Commons)
-train.m4a            | Real field recording (CC0) — File:The Jacobite steam train - 2026-09-06.ogg (Wikimedia Commons)
-fireplace.m4a        | Real field recording (Public domain) — File:Dry grass burning in open fireplace.ogg (Wikimedia Commons)
-ocean.m4a            | Studio-filtered warm ocean surf bed (FFmpeg, lowpass/tremolo brown acoustic bed) — CC0 / Original
-fan.m4a              | Studio-filtered warm electric fan hum (FFmpeg, 55-340Hz acoustic bed) — CC0 / Original
-ship_engine.m4a      | Studio-filtered deep ship cabin rumble (FFmpeg, 28-150Hz acoustic bed) — CC0 / Original
-white_noise.m4a      | Studio band-limited warm White Noise (FFmpeg, 110Hz-4.8kHz) — CC0 / Original
-pink_noise.m4a       | Studio band-limited warm Pink Noise (FFmpeg, 65Hz-3.2kHz) — CC0 / Original
-manual_washer.m4a    | Studio-crafted manual agitator washing machine loop (FFmpeg rhythmic slosh + 100/200Hz motor bed) — CC0 / Original
-auto_washer.m4a      | Studio-crafted front-load automatic washer tumble loop (FFmpeg 0.42Hz water swish + 60/120Hz drum hum) — CC0 / Original
-kerosene_stove.m4a   | Studio-crafted pressurized kerosene stove flame loop (FFmpeg combustion rumble + warm jet hiss + 4.5Hz flicker) — CC0 / Original
-night_crickets.m4a   | Studio-crafted calm summer night & soft crickets loop (FFmpeg night breeze + gentle pulsed crickets) — CC0 / Original
-forest_night.m4a     | Studio-crafted quiet forest foliage breeze loop (FFmpeg dual-channel undulating leaves bed) — CC0 / Original
-thunderstorm.m4a     | Real field recording (Public domain) — File:Thunderstorm after hot summer day 17 minutes 01 of 04.ogg (Wikimedia Commons)
-stream_water.m4a     | Studio-crafted flowing brook/stream loop (FFmpeg multi-band bubbling water bed) — CC0 / Original
-ac_hum.m4a           | Studio-crafted bedroom split-AC hum loop (FFmpeg 60/120Hz compressor + smooth cool airflow) — CC0 / Original
-hair_dryer.m4a       | Studio-crafted warm hair-dryer sleep loop (FFmpeg 200-2200Hz airflow + 175Hz turbine hum) — CC0 / Original
-airplane_cabin.m4a   | Studio-crafted night-flight airplane cabin loop (FFmpeg 40-220Hz fuselage + 88/176Hz + vent hush) — CC0 / Original
-car_rain.m4a         | Hybrid cozy car ride in rain loop (FFmpeg 45-210Hz cabin hum + muffled PD rain.m4a) — Public domain / CC0
-brown_noise.m4a      | Studio band-limited deep warm Brown Noise (FFmpeg, 32-900Hz) — CC0 / Original
+Madar & Abrag Deep Sleep Studio Sound Library (58 Tracks) — Commercial Licenses
+===============================================================================
+53 tracks generated on owner's paid ElevenLabs Starter Plan (Commercial Usage Rights included,
+SFX v2, 48kHz WAV, Seamless Loop) and studio-mastered via 2-pass EBU R128 (-20 LUFS) normalization,
+sleep acoustic EQ (28Hz-13kHz), and 1.5s equal-power circular crossfade -> Stereo AAC 128kbps (.m4a).
+
+--- Paid ElevenLabs Starter Commercial Studio Masters (53 Seamless Loops) ---
+Nature & Rain (17): rain_on_window, rain_on_tent, rain_on_tin_roof, rain_on_leaves, night_rain_street,
+  distant_rolling_thunder, ocean, ocean_from_cabin, stream_water, waterfall_soft, courtyard_fountain,
+  night_crickets, forest_night, lake_night_frogs, dawn_birds_breeze, desert_night_wind, snow_wind.
+Home & Nostalgia (19): egyptian_gas_burner, kerosene_stove, auto_washer, manual_washer, twin_tub_wash,
+  twin_tub_spin, dishwasher_night, fan, ceiling_fan, ac_hum, space_heater, exhaust_hood, fireplace,
+  kettle_simmer, fridge_hum, pc_fan_hum, page_turning_study, cat_purring, clock_ticking.
+Travel & Engines (7): train, night_bus_highway, airplane_cabin, ship_engine, wooden_sailboat_creak,
+  car_rain, car_idle.
+Baby Soothing (6): baby_shushing, womb_heartbeat, lullaby_music_box, hair_dryer, vacuum_cleaner, warm_shower.
+Meditation & Space (4): chinese_flute, deep_space_drone, tibetan_singing_bowls, bamboo_wind_chimes.
+
+--- Real Field Recordings (Wikimedia Commons Public Domain) (2) ---
+rain.m4a         | Listening to Raindrops (Wikimedia Commons, Public Domain)
+thunderstorm.m4a | Summer Thunderstorm (Wikimedia Commons, Public Domain)
+
+--- Calibrated Acoustic Noise Beds (CC0 / Original) (3) ---
+white_noise.m4a  | Calibrated warm White Noise (110Hz-4.8kHz)
+pink_noise.m4a   | Calibrated warm Pink Noise (65Hz-3.2kHz)
+brown_noise.m4a  | Calibrated deep Brown Noise (32-900Hz)

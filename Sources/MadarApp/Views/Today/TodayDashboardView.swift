@@ -9,6 +9,8 @@ struct TodayDashboardView: View {
     @Environment(SleepSoundMixerEngine.self) private var sleepMixer
     @Environment(CelestialNotificationManager.self) private var notificationManager
     @Environment(MadarArticlesService.self) private var articlesService
+    @Environment(RemoteSectionsService.self) private var remoteSections
+    @Environment(SubscriptionManager.self) private var subscriptionManager
     @Environment(MadarNavigationRouter.self) private var router
     @Environment(\.modelContext) private var modelContext
 
@@ -21,6 +23,7 @@ struct TodayDashboardView: View {
     @State private var newPriorityTitle: String = ""
     @State private var showMorningRoutine = false
     @State private var showProfileEditor = false
+    @State private var selectedRemoteSection: MadarRemoteSectionCard?
     @State private var storyImageURL: URL?
     @State private var chartRangeDays: Int = 7
 
@@ -42,6 +45,7 @@ struct TodayDashboardView: View {
                         balanceOverviewCard
                         quickAccessSection
                         featuredArticleStripCard
+                        dynamicRemoteSectionsSection
                         widgetsSiriStripCard
                         morningRoutineBanner
                         moodCheckInCard
@@ -67,6 +71,15 @@ struct TodayDashboardView: View {
             }
             .sheet(isPresented: $showProfileEditor) {
                 OnboardingFlowView()
+            }
+            .sheet(item: $selectedRemoteSection) { section in
+                MadarRemoteSectionDetailSheet(section: section) {
+                    if let mix = section.soundMixVolumes, !mix.isEmpty {
+                        _ = sleepMixer.applyMix(mix, isPro: subscriptionManager.isPro)
+                        selectedRemoteSection = nil
+                        router.openFocus(.sleep)
+                    }
+                }
             }
             .onAppear {
                 if let latest = moods.first {
@@ -240,7 +253,7 @@ struct TodayDashboardView: View {
                 overviewMetricTile(
                     title: "النوم",
                     icon: "moon.zzz.fill",
-                    value: sleepMixer.isPlayingAny ? "\(sleepMixer.activeVolumes.count) نشط" : "20 صوت",
+                    value: sleepMixer.isPlayingAny ? "\(sleepMixer.activeVolumes.count) نشط" : "\(sleepMixer.tracks.count) صوت",
                     footnote: sleepMixer.isPlayingAny ? "يعمل الآن" : "AVAudio",
                     footnoteColor: palette.successGreen
                 ) {
@@ -419,6 +432,74 @@ struct TodayDashboardView: View {
             .madarCard(palette, cornerRadius: 22)
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - 4c. Dynamic Over-The-Air Remote Sections (Zero App-Store Resubmission Needed)
+    @ViewBuilder
+    private var dynamicRemoteSectionsSection: some View {
+        if !remoteSections.sections.isEmpty {
+            VStack(spacing: 10) {
+                ForEach(remoteSections.sections) { section in
+                    Button {
+                        handleRemoteSectionTap(section)
+                    } label: {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(palette.mintSurface)
+                                    .frame(width: 44, height: 44)
+                                Image(systemName: section.iconName)
+                                    .font(.title3)
+                                    .foregroundStyle(palette.accentGold)
+                            }
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(section.badge)
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(palette.accentBlue)
+                                Text(section.title)
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(palette.textPrimary)
+                                    .lineLimit(1)
+                                Text(section.subtitle)
+                                    .font(.caption2)
+                                    .foregroundStyle(palette.textSecondary)
+                                    .lineLimit(2)
+                            }
+
+                            Spacer()
+
+                            MadarCircularArrowBadge(
+                                background: palette.mintSurface,
+                                foreground: palette.accentGold,
+                                size: 32
+                            )
+                        }
+                        .madarCard(palette, cornerRadius: 22)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func handleRemoteSectionTap(_ section: MadarRemoteSectionCard) {
+        CoreHapticsEngine.shared.playLightTap()
+        switch section.actionType {
+        case "sound_mix":
+            if let mix = section.soundMixVolumes, !mix.isEmpty {
+                _ = sleepMixer.applyMix(mix, isPro: subscriptionManager.isPro)
+            }
+            router.openFocus(.sleep)
+        case "open_sky":
+            router.openSky(.skyMoon)
+        case "open_birth_chart":
+            router.openSky(.birthChart)
+        case "open_articles":
+            router.openMore(0)
+        default:
+            selectedRemoteSection = section
+        }
     }
 
     // MARK: - 5. Widgets & Live Activity Banner
@@ -894,5 +975,107 @@ struct TodayDashboardView: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Madar-Story-Card.png")
         try? data.write(to: url, options: .atomic)
         return url
+    }
+}
+
+private struct MadarRemoteSectionDetailSheet: View {
+    @Environment(ThemeManager.self) private var themeManager
+    @Environment(\.dismiss) private var dismiss
+
+    let section: MadarRemoteSectionCard
+    let onLaunchMix: () -> Void
+
+    private var palette: MadarPalette { themeManager.palette }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                palette.backgroundGradient.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Label(section.badge, systemImage: section.iconName)
+                                .font(.caption.bold())
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(Capsule().fill(Color.white.opacity(0.18)))
+                                .foregroundStyle(.white)
+
+                            Text(section.title)
+                                .font(.title3.bold())
+                                .foregroundStyle(.white)
+
+                            Text(section.subtitle)
+                                .font(.subheadline)
+                                .foregroundStyle(Color.white.opacity(0.86))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(20)
+                        .background(
+                            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                                .fill(palette.heroGradient)
+                        )
+
+                        if let paragraphs = section.paragraphs, !paragraphs.isEmpty {
+                            VStack(alignment: .leading, spacing: 12) {
+                                ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, p in
+                                    Text(p)
+                                        .font(.body)
+                                        .foregroundStyle(palette.textPrimary)
+                                        .lineSpacing(7)
+                                }
+                            }
+                            .madarCard(palette)
+                        }
+
+                        if let highlights = section.highlights, !highlights.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Label("أبرز المزايا والنقاط", systemImage: "checkmark.seal.fill")
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(palette.accentBlue)
+
+                                ForEach(Array(highlights.enumerated()), id: \.offset) { _, item in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Circle()
+                                            .fill(palette.accentGold)
+                                            .frame(width: 6, height: 6)
+                                            .padding(.top, 7)
+                                        Text(item)
+                                            .font(.subheadline)
+                                            .foregroundStyle(palette.textPrimary)
+                                    }
+                                }
+                            }
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(palette.mintSurface))
+                            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+                        }
+
+                        if let mix = section.soundMixVolumes, !mix.isEmpty {
+                            Button(action: onLaunchMix) {
+                                Label("تشغيل الخلطة الصوتية الآن", systemImage: "headphones")
+                                    .font(.subheadline.bold())
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 14)
+                                    .background(Capsule().fill(palette.accentGold))
+                                    .foregroundStyle(palette.onAccent)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+            .environment(\.layoutDirection, .rightToLeft)
+            .navigationTitle(section.badge)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("إغلاق") { dismiss() }
+                }
+            }
+        }
     }
 }

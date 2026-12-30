@@ -11,6 +11,7 @@ struct MadarApp: App {
     @State private var nasaService = NasaApodService()
     @State private var notificationManager = CelestialNotificationManager()
     @State private var articlesService = MadarArticlesService()
+    @State private var remoteSections = RemoteSectionsService()
 
     var body: some Scene {
         WindowGroup {
@@ -23,6 +24,7 @@ struct MadarApp: App {
                 .environment(nasaService)
                 .environment(notificationManager)
                 .environment(articlesService)
+                .environment(remoteSections)
                 .environment(\.layoutDirection, .rightToLeft)
                 .preferredColorScheme(themeManager.preferredColorScheme)
         }

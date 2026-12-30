@@ -11,7 +11,7 @@ struct SleepMixerView: View {
 
     @Query(sort: \SavedSoundMix.createdAt, order: .reverse) private var savedMixes: [SavedSoundMix]
 
-    @State private var selectedCategory: SleepSoundCategory = .all
+    @State private var selectedCategoryId: String = "all"
     @State private var showPaywall = false
     @State private var newMixName = ""
     @State private var showSavePrompt = false
@@ -20,7 +20,7 @@ struct SleepMixerView: View {
     private let timers = [15, 30, 45, 60]
 
     private var visibleTracks: [SleepSoundTrack] {
-        SleepSoundTrack.tracks(in: selectedCategory)
+        mixer.tracks(in: selectedCategoryId)
     }
 
     var body: some View {
@@ -65,7 +65,7 @@ struct SleepMixerView: View {
         }
     }
 
-    // MARK: - Full-Bleed Atmospheric Sleep Hero (Screen 3)
+    // MARK: - Full-Bleed Atmospheric Sleep Hero
     private var atmosphericSleepHero: some View {
         ZStack {
             LinearGradient(
@@ -78,7 +78,6 @@ struct SleepMixerView: View {
                 endPoint: .bottom
             )
 
-            // Crisp vector twilight stars & calm dunes silhouette
             Canvas { ctx, size in
                 for i in 0..<28 {
                     let fx = Double((i * 59 + 11) % 100) / 100.0
@@ -114,7 +113,6 @@ struct SleepMixerView: View {
             }
 
             VStack(spacing: 18) {
-                // Floating mode switcher + top actions
                 HStack(spacing: 8) {
                     ForEach(FocusSubSection.allCases) { item in
                         let isSelected = selectedSection == item
@@ -138,6 +136,25 @@ struct SleepMixerView: View {
 
                     Spacer()
 
+                    Button {
+                        Task { await mixer.refreshCatalog() }
+                        CoreHapticsEngine.shared.playLightTap()
+                    } label: {
+                        Circle()
+                            .fill(Color.white.opacity(0.18))
+                            .frame(width: 34, height: 34)
+                            .overlay {
+                                if mixer.isRefreshingCatalog {
+                                    ProgressView().tint(.white).scaleEffect(0.7)
+                                } else {
+                                    Image(systemName: "arrow.clockwise")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.white)
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+
                     if mixer.isPlayingAny {
                         Button {
                             mixer.stopAll()
@@ -157,7 +174,6 @@ struct SleepMixerView: View {
                 }
                 .padding(.horizontal, 16)
 
-                // Centered Frosted Timer & Audio Engine Orb
                 ZStack {
                     Circle()
                         .fill(Color(red: 0.031, green: 0.184, blue: 0.231).opacity(0.68))
@@ -211,7 +227,7 @@ struct SleepMixerView: View {
                         .font(.title2.bold())
                         .foregroundStyle(palette.textPrimary)
 
-                    Text(mixer.isPlayingAny ? mixer.activeSummaryLabel : "مطر + أمواج البحر + مروحة هادئة")
+                    Text(mixer.isPlayingAny ? mixer.activeSummaryLabel : "مطر + أمواج البحر + شعلة النار + الناي الصيني")
                         .font(.subheadline)
                         .foregroundStyle(palette.textSecondary)
                         .lineLimit(2)
@@ -220,7 +236,7 @@ struct SleepMixerView: View {
                         Image(systemName: "star.fill")
                             .font(.caption2)
                             .foregroundStyle(palette.accentBlue)
-                        Text("\(SleepSoundTrack.library.count) صوتاً طبيعياً • يعمل بدون إنترنت")
+                        Text("\(mixer.tracks.count) صوتاً استوديو • مكتبة متجددة تلقائياً")
                             .font(.caption.bold())
                             .foregroundStyle(palette.textPrimary)
                     }
@@ -236,7 +252,7 @@ struct SleepMixerView: View {
                             showPaywall = true
                         }
                     } else {
-                        _ = mixer.applyMix(["rain": 0.55, "ocean": 0.45], isPro: subscriptionManager.isPro)
+                        _ = mixer.applyMix(["rain_on_window": 0.55, "ocean": 0.45], isPro: subscriptionManager.isPro)
                         CoreHapticsEngine.shared.playSuccessTap()
                     }
                 } label: {
@@ -254,7 +270,6 @@ struct SleepMixerView: View {
                 .buttonStyle(.plain)
             }
 
-            // 4 Feature Mini-Tiles (Screen 3)
             HStack(spacing: 8) {
                 featureMiniTile(icon: "music.note", title: "معاينة 5ث", subtitle: "تلقائي") {
                     if let first = visibleTracks.first {
@@ -271,7 +286,7 @@ struct SleepMixerView: View {
                 }
                 featureMiniTile(icon: "moon.fill", title: "خلفية iOS", subtitle: "شاشة مقفلة") {
                     if !mixer.isPlayingAny {
-                        _ = mixer.applyMix(["rain": 0.55, "ocean": 0.45], isPro: subscriptionManager.isPro)
+                        _ = mixer.applyMix(["rain_on_window": 0.55, "ocean": 0.45], isPro: subscriptionManager.isPro)
                     }
                     CoreHapticsEngine.shared.playLightTap()
                 }
@@ -328,7 +343,7 @@ struct SleepMixerView: View {
             }
 
             if !mixer.activeVolumes.isEmpty {
-                ForEach(SleepSoundTrack.library.filter { mixer.isTrackActive($0.id) }) { track in
+                ForEach(mixer.tracks.filter { mixer.isTrackActive($0.id) }) { track in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Label(track.title, systemImage: track.iconName)
@@ -350,7 +365,7 @@ struct SleepMixerView: View {
                     }
                 }
             } else {
-                Text("ادمج حتى صوتين مجاناً أو افتح دمجاً غير محدود من 20 صوتاً طبيعياً، مع تشغيل مستمر في الخلفية وشاشة القفل.")
+                Text("ادمج حتى صوتين مجاناً أو افتح دمجاً غير محدود من \(mixer.tracks.count) صوتاً استوديو حقيقياً، مع تشغيل مستمر في الخلفية وتحديث سحابي تلقائي.")
                     .font(.caption)
                     .foregroundStyle(palette.textSecondary)
                     .lineSpacing(3)
@@ -422,7 +437,7 @@ struct SleepMixerView: View {
                     Text("أعجبك صوت \(lockedTrack.title)؟")
                         .font(.subheadline.bold())
                         .foregroundStyle(palette.textPrimary)
-                    Text("افتح مكتبة الـ \(SleepSoundTrack.library.count) صوتاً بدون توقف مع دمج غير محدود.")
+                    Text("افتح مكتبة الـ \(mixer.tracks.count) صوتاً استوديو بدون توقف مع دمج غير محدود.")
                         .font(.caption2)
                         .foregroundStyle(palette.textSecondary)
                 }
@@ -443,7 +458,7 @@ struct SleepMixerView: View {
         }
     }
 
-    // MARK: - One-Tap Presets
+    // MARK: - One-Tap Dynamic Presets
     private var presetsStripCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("خلطات جاهزة بنقرة واحدة")
@@ -452,12 +467,12 @@ struct SleepMixerView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(SleepSoundTrack.presets) { preset in
+                    ForEach(mixer.presets) { preset in
                         let presetLocked = !preset.isFree && !subscriptionManager.isPro
                         Button {
                             if presetLocked {
                                 if let firstLocked = preset.volumes.keys
-                                    .compactMap({ id in SleepSoundTrack.library.first(where: { $0.id == id && !$0.isFree }) })
+                                    .compactMap({ id in mixer.tracks.first(where: { $0.id == id && !$0.isFree }) })
                                     .first {
                                     mixer.startPreview(for: firstLocked, isPro: subscriptionManager.isPro)
                                 } else {
@@ -491,21 +506,21 @@ struct SleepMixerView: View {
         }
     }
 
-    // MARK: - Category Filter Pills
+    // MARK: - Dynamic Category Filter Pills
     private var categoryFilterPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(SleepSoundCategory.allCases) { category in
-                    let selected = selectedCategory == category
-                    let count = SleepSoundTrack.tracks(in: category).count
+                ForEach(mixer.categories) { category in
+                    let selected = selectedCategoryId == category.id
+                    let count = mixer.tracks(in: category.id).count
                     Button {
-                        selectedCategory = category
+                        selectedCategoryId = category.id
                         CoreHapticsEngine.shared.playLightTap()
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: category.iconName)
                                 .font(.caption2)
-                            Text(category == .all ? "\(category.rawValue) (\(count))" : category.rawValue)
+                            Text(category.id == "all" ? "\(category.title) (\(count))" : "\(category.title) (\(count))")
                                 .font(.caption.bold())
                         }
                         .padding(.horizontal, 13)
@@ -524,13 +539,14 @@ struct SleepMixerView: View {
         }
     }
 
-    // MARK: - 20 Offline Deep Sleep Tracks Grid
+    // MARK: - Studio Deep Sleep Tracks Grid
     private var tracksGridSection: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
             ForEach(visibleTracks) { track in
                 let unlocked = track.isFree || subscriptionManager.isPro
                 let active = mixer.isTrackActive(track.id)
                 let previewing = mixer.isPreviewing(track.id)
+                let downloading = mixer.isDownloading(track.id)
 
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
@@ -538,9 +554,13 @@ struct SleepMixerView: View {
                             Circle()
                                 .fill(active ? Color.white.opacity(0.18) : palette.mintSurface)
                                 .frame(width: 38, height: 38)
-                            Image(systemName: track.iconName)
-                                .font(.subheadline.bold())
-                                .foregroundStyle(active ? palette.onAccent : palette.accentGold)
+                            if downloading {
+                                ProgressView().scaleEffect(0.75)
+                            } else {
+                                Image(systemName: track.iconName)
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(active ? palette.onAccent : palette.accentGold)
+                            }
                         }
                         Spacer()
                         if !unlocked {
@@ -586,7 +606,7 @@ struct SleepMixerView: View {
                         HStack(spacing: 5) {
                             Image(systemName: previewing ? "stop.fill" : "play.fill")
                                 .font(.caption2)
-                            Text(previewing ? "إيقاف • \(mixer.previewSecondsRemaining)ث" : "معاينة 5ث")
+                            Text(downloading ? "جارٍ التنزيل..." : (previewing ? "إيقاف • \(mixer.previewSecondsRemaining)ث" : "معاينة 5ث"))
                                 .font(.caption2.bold())
                         }
                         .frame(maxWidth: .infinity)
@@ -671,14 +691,14 @@ struct SleepMixerView: View {
         }
     }
 
-    // MARK: - Primary Full-Width Swiss Pill CTA (Screen 3 Bottom)
+    // MARK: - Primary Full-Width Swiss Pill CTA
     private var primarySleepSessionCTA: some View {
         Button {
             if mixer.isPlayingAny {
                 mixer.stopAll()
                 CoreHapticsEngine.shared.playLightTap()
             } else {
-                _ = mixer.applyMix(["rain": 0.55, "ocean": 0.45], isPro: subscriptionManager.isPro)
+                _ = mixer.applyMix(["rain_on_window": 0.55, "ocean": 0.45], isPro: subscriptionManager.isPro)
                 if mixer.sleepTimerMinutesRemaining == nil {
                     mixer.setSleepTimer(minutes: 30)
                 }

@@ -4,16 +4,19 @@ import SwiftUI
 struct MadarProPaywallView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Environment(SleepSoundMixerEngine.self) private var sleepMixer
     @Environment(\.dismiss) private var dismiss
 
     private var palette: MadarPalette { themeManager.palette }
 
-    private let benefits: [(String, String)] = [
-        ("ميكسر أصوات النوم العميق الكامل (20 صوتاً + دمج غير محدود)", "headphones"),
-        ("حفظ خلطات النوم المخصصة ومؤقت التلاشي الهادئ", "bookmark.fill"),
-        ("إملاء صوتي عربي غير محدود داخل المفكرة الآمنة", "mic.fill"),
-        ("تصدير تقارير المزاج والعادات والرصد بصيغة PDF", "doc.richtext.fill")
-    ]
+    private var benefits: [(String, String)] {
+        [
+            ("ميكسر أصوات النوم العميق الكامل (\(sleepMixer.tracks.count) صوتاً + دمج غير محدود)", "headphones"),
+            ("حفظ خلطات النوم المخصصة ومؤقت التلاشي الهادئ", "bookmark.fill"),
+            ("إملاء صوتي عربي غير محدود داخل المفكرة الآمنة", "mic.fill"),
+            ("تصدير تقارير المزاج والعادات والرصد بصيغة PDF", "doc.richtext.fill")
+        ]
+    }
 
     var body: some View {
         NavigationStack {

@@ -5,11 +5,35 @@ struct MadarArticlesView: View {
     @Environment(MadarArticlesService.self) private var articlesService
 
     @AppStorage("madar.articles.bookmarks.v1") private var bookmarkedIDsRaw: String = ""
-    @State private var selectedCategory: MadarArticleCategory = .all
+    @State private var selectedCategory: String = "الكل"
     @State private var searchQuery: String = ""
     @State private var activeArticle: MadarArticle?
 
     private var palette: MadarPalette { themeManager.palette }
+
+    private var dynamicCategories: [String] {
+        var result: [String] = ["الكل"]
+        for article in articlesService.articles {
+            let cat = article.category.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !cat.isEmpty && !result.contains(cat) && cat != "المحفوظات" {
+                result.append(cat)
+            }
+        }
+        result.append("المحفوظات")
+        return result
+    }
+
+    private func categoryIcon(for category: String) -> String {
+        switch category {
+        case "الكل": return "square.grid.2x2.fill"
+        case "المحفوظات": return "bookmark.fill"
+        case "النوم والتركيز": return "moon.zzz.fill"
+        case "السماء والفضاء": return "safari.fill"
+        case "الكوكبات وتطوير الذات": return "book.pages.fill"
+        default:
+            return articlesService.articles.first(where: { $0.category == category })?.iconName ?? "sparkles"
+        }
+    }
 
     private var bookmarkedIDs: Set<String> {
         Set(bookmarkedIDsRaw.split(separator: ",").map(String.init))
@@ -17,13 +41,12 @@ struct MadarArticlesView: View {
 
     private var filteredArticles: [MadarArticle] {
         let base: [MadarArticle]
-        switch selectedCategory {
-        case .all:
+        if selectedCategory == "الكل" {
             base = articlesService.articles
-        case .saved:
+        } else if selectedCategory == "المحفوظات" {
             base = articlesService.articles.filter { bookmarkedIDs.contains($0.id) }
-        default:
-            base = articlesService.articles.filter { $0.category == selectedCategory.rawValue }
+        } else {
+            base = articlesService.articles.filter { $0.category == selectedCategory }
         }
 
         let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -81,10 +104,10 @@ struct MadarArticlesView: View {
                     .buttonStyle(.plain)
                 }
 
-                // Category Pills
+                // Category Pills (Dynamically derived from articles.json for OTA expansion)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(MadarArticleCategory.allCases) { category in
+                        ForEach(dynamicCategories, id: \.self) { category in
                             let selected = selectedCategory == category
                             Button {
                                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -93,9 +116,9 @@ struct MadarArticlesView: View {
                                 CoreHapticsEngine.shared.playLightTap()
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: category.iconName)
+                                    Image(systemName: categoryIcon(for: category))
                                         .font(.caption2)
-                                    Text(category.rawValue)
+                                    Text(category)
                                         .font(.caption.bold())
                                 }
                                 .padding(.horizontal, 13)
@@ -110,7 +133,7 @@ struct MadarArticlesView: View {
                 }
 
                 // Featured Editorial Card (when showing all & no search)
-                if selectedCategory == .all, searchQuery.isEmpty, let hero = filteredArticles.first {
+                if selectedCategory == "الكل", searchQuery.isEmpty, let hero = filteredArticles.first {
                     Button {
                         activeArticle = hero
                         CoreHapticsEngine.shared.playLightTap()
@@ -160,13 +183,13 @@ struct MadarArticlesView: View {
                 // Articles List
                 if filteredArticles.isEmpty {
                     VStack(spacing: 8) {
-                        Image(systemName: selectedCategory == .saved ? "bookmark" : "doc.text.magnifyingglass")
+                        Image(systemName: selectedCategory == "المحفوظات" ? "bookmark" : "doc.text.magnifyingglass")
                             .font(.title2)
                             .foregroundStyle(palette.textSecondary)
-                        Text(selectedCategory == .saved ? "لم تحفظ أي مقالات بعد" : "لا توجد مقالات مطابقة للبحث")
+                        Text(selectedCategory == "المحفوظات" ? "لم تحفظ أي مقالات بعد" : "لا توجد مقالات مطابقة للبحث")
                             .font(.subheadline.bold())
                             .foregroundStyle(palette.textPrimary)
-                        Text(selectedCategory == .saved
+                        Text(selectedCategory == "المحفوظات"
                              ? "اضغط على أيقونة الحفظ داخل أي مقال للعودة إليه لاحقاً دون إنترنت."
                              : "جرّب البحث عن النوم، القمر، الكوكبات، أو التنفس.")
                             .font(.caption)
@@ -176,7 +199,7 @@ struct MadarArticlesView: View {
                     .frame(maxWidth: .infinity)
                     .madarCard(palette)
                 } else {
-                    let listItems = (selectedCategory == .all && searchQuery.isEmpty)
+                    let listItems = (selectedCategory == "الكل" && searchQuery.isEmpty)
                         ? Array(filteredArticles.dropFirst())
                         : filteredArticles
 

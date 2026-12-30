@@ -235,7 +235,7 @@ struct SkySpaceHubView: View {
                                 Text("أصوات النوم")
                                     .font(.subheadline.bold())
                                     .foregroundStyle(.white)
-                                Text("20 صوتاً + دمج")
+                                Text("\(sleepMixer.tracks.count) صوتاً + دمج")
                                     .font(.caption2)
                                     .foregroundStyle(Color.white.opacity(0.80))
                             }
@@ -364,7 +364,7 @@ struct SkySpaceHubView: View {
                 || $0.descriptionAr.localizedCaseInsensitiveContains(trimmedSearch)
                 || $0.categoryAr.localizedCaseInsensitiveContains(trimmedSearch)
         }
-        let matchingSounds = SleepSoundTrack.library.filter {
+        let matchingSounds = sleepMixer.tracks.filter {
             $0.title.localizedCaseInsensitiveContains(trimmedSearch)
                 || $0.subtitle.localizedCaseInsensitiveContains(trimmedSearch)
         }

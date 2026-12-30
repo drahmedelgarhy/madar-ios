@@ -1,226 +1,54 @@
 import AVFoundation
 import Foundation
 
-enum SleepSoundCategory: String, CaseIterable, Identifiable {
-    case all = "الكل"
-    case nature = "الطبيعة والليل"
-    case home = "المنزل والدفء"
-    case travel = "السفر والمحركات"
-    case noise = "ضوضاء النوم"
+struct SleepSoundCategoryInfo: Identifiable, Codable, Equatable, Hashable {
+    let id: String
+    let title: String
+    let iconName: String
 
-    var id: String { rawValue }
+    static let allCategory = SleepSoundCategoryInfo(id: "all", title: "الكل", iconName: "square.grid.2x2.fill")
 
-    var iconName: String {
-        switch self {
-        case .all: return "square.grid.2x2.fill"
-        case .nature: return "moon.stars.fill"
-        case .home: return "house.fill"
-        case .travel: return "airplane"
-        case .noise: return "waveform"
-        }
-    }
+    static let defaultCategories: [SleepSoundCategoryInfo] = [
+        .allCategory,
+        SleepSoundCategoryInfo(id: "nature", title: "الطبيعة والأمطار", iconName: "cloud.rain.fill"),
+        SleepSoundCategoryInfo(id: "home", title: "المنزل والنوستالجيا", iconName: "house.fill"),
+        SleepSoundCategoryInfo(id: "travel", title: "السفر والمحركات", iconName: "airplane"),
+        SleepSoundCategoryInfo(id: "baby", title: "تهدئة الأطفال", iconName: "heart.fill"),
+        SleepSoundCategoryInfo(id: "meditation", title: "التأمل والضوضاء", iconName: "waveform")
+    ]
 }
 
-struct SleepSoundTrack: Identifiable, Equatable {
+struct SleepSoundTrack: Identifiable, Codable, Equatable {
     let id: String
     let title: String
     let subtitle: String
     let iconName: String
     let fileName: String
     let isFree: Bool
-    let category: SleepSoundCategory
+    let categoryId: String
+    let remoteURL: String?
 
-    static let library: [SleepSoundTrack] = [
-        // الطبيعة والليل (Nature & Night)
-        SleepSoundTrack(
-            id: "rain",
-            title: "مطر هادئ",
-            subtitle: "تسجيل مطر طبيعي متواصل",
-            iconName: "cloud.rain.fill",
-            fileName: "rain",
-            isFree: true,
-            category: .nature
-        ),
-        SleepSoundTrack(
-            id: "ocean",
-            title: "أمواج البحر",
-            subtitle: "مدّ وجزر دافئ للشاطئ",
-            iconName: "water.waves",
-            fileName: "ocean",
-            isFree: true,
-            category: .nature
-        ),
-        SleepSoundTrack(
-            id: "night_crickets",
-            title: "صوت الليل",
-            subtitle: "سكون ليل صيفي مع صراصير هادئة",
-            iconName: "moon.stars.fill",
-            fileName: "night_crickets",
-            isFree: true,
-            category: .nature
-        ),
-        SleepSoundTrack(
-            id: "forest_night",
-            title: "صوت الغابة",
-            subtitle: "نسيم هادئ بين أوراق الشجر",
-            iconName: "leaf.fill",
-            fileName: "forest_night",
-            isFree: false,
-            category: .nature
-        ),
-        SleepSoundTrack(
-            id: "thunderstorm",
-            title: "رعد ومطر غزير",
-            subtitle: "مطر متواصل مع رعد بعيد مريح",
-            iconName: "cloud.bolt.rain.fill",
-            fileName: "thunderstorm",
-            isFree: false,
-            category: .nature
-        ),
-        SleepSoundTrack(
-            id: "stream_water",
-            title: "جدول ماء جارٍ",
-            subtitle: "خرير ماء عذب متدفق بهدوء",
-            iconName: "drop.fill",
-            fileName: "stream_water",
-            isFree: false,
-            category: .nature
-        ),
+    init(
+        id: String,
+        title: String,
+        subtitle: String,
+        iconName: String,
+        fileName: String,
+        isFree: Bool,
+        categoryId: String,
+        remoteURL: String? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.iconName = iconName
+        self.fileName = fileName
+        self.isFree = isFree
+        self.categoryId = categoryId
+        self.remoteURL = remoteURL
+    }
 
-        // المنزل والدفء (Home & Warmth)
-        SleepSoundTrack(
-            id: "fan",
-            title: "صوت المروحة",
-            subtitle: "همهمة ناعمة وثابتة للنوم",
-            iconName: "fan.fill",
-            fileName: "fan",
-            isFree: true,
-            category: .home
-        ),
-        SleepSoundTrack(
-            id: "manual_washer",
-            title: "الغسالة اليدوية",
-            subtitle: "دوران متناوب إيقاعي مع همهمة دافئة",
-            iconName: "washer.fill",
-            fileName: "manual_washer",
-            isFree: false,
-            category: .home
-        ),
-        SleepSoundTrack(
-            id: "auto_washer",
-            title: "الغسالة الأوتوماتيك",
-            subtitle: "تدحرج هادئ ومستمر للغسيل العميق",
-            iconName: "arrow.triangle.2.circlepath.circle.fill",
-            fileName: "auto_washer",
-            isFree: false,
-            category: .home
-        ),
-        SleepSoundTrack(
-            id: "kerosene_stove",
-            title: "بابور الجاز",
-            subtitle: "دفء الشعلة المضغوطة المستمر",
-            iconName: "flame.circle.fill",
-            fileName: "kerosene_stove",
-            isFree: false,
-            category: .home
-        ),
-        SleepSoundTrack(
-            id: "fireplace",
-            title: "نار المدفأة",
-            subtitle: "دفء الحطب وفرقعة طبيعية هادئة",
-            iconName: "flame.fill",
-            fileName: "fireplace",
-            isFree: false,
-            category: .home
-        ),
-        SleepSoundTrack(
-            id: "ac_hum",
-            title: "صوت التكييف",
-            subtitle: "نسيم بارد ثابت مع رنين الضاغط",
-            iconName: "snowflake",
-            fileName: "ac_hum",
-            isFree: false,
-            category: .home
-        ),
-        SleepSoundTrack(
-            id: "hair_dryer",
-            title: "مجفف الشعر الدافئ",
-            subtitle: "تدفق هواء متوازن لعزل الضجيج",
-            iconName: "wind",
-            fileName: "hair_dryer",
-            isFree: false,
-            category: .home
-        ),
-
-        // السفر والمحركات (Travel & Engines)
-        SleepSoundTrack(
-            id: "train",
-            title: "صوت القطار",
-            subtitle: "إيقاع رحلة السكة الليلية",
-            iconName: "tram.fill",
-            fileName: "train",
-            isFree: false,
-            category: .travel
-        ),
-        SleepSoundTrack(
-            id: "ship_engine",
-            title: "محرك السفينة",
-            subtitle: "رنين عميق وسط البحر الهادئ",
-            iconName: "ferry.fill",
-            fileName: "ship_engine",
-            isFree: false,
-            category: .travel
-        ),
-        SleepSoundTrack(
-            id: "airplane_cabin",
-            title: "مقصورة الطائرة",
-            subtitle: "هدير رحلة ليلية مستقرة فوق السحاب",
-            iconName: "airplane",
-            fileName: "airplane_cabin",
-            isFree: false,
-            category: .travel
-        ),
-        SleepSoundTrack(
-            id: "car_rain",
-            title: "سيارة تحت المطر",
-            subtitle: "صوت الطريق الدافئ مع مطر على الزجاج",
-            iconName: "car.fill",
-            fileName: "car_rain",
-            isFree: false,
-            category: .travel
-        ),
-
-        // ضوضاء النوم (Sleep Noise)
-        SleepSoundTrack(
-            id: "white_noise",
-            title: "الضوضاء البيضاء",
-            subtitle: "عزل ناعم للضجيج الخارجي",
-            iconName: "waveform",
-            fileName: "white_noise",
-            isFree: false,
-            category: .noise
-        ),
-        SleepSoundTrack(
-            id: "pink_noise",
-            title: "الضوضاء الوردية",
-            subtitle: "ترددات متوازنة للنوم العميق",
-            iconName: "waveform.path",
-            fileName: "pink_noise",
-            isFree: false,
-            category: .noise
-        ),
-        SleepSoundTrack(
-            id: "brown_noise",
-            title: "الضوضاء البنية",
-            subtitle: "عمق صوتي فائق لهدوء الأعصاب",
-            iconName: "speaker.wave.3.fill",
-            fileName: "brown_noise",
-            isFree: false,
-            category: .noise
-        )
-    ]
-
-    struct Preset: Identifiable {
+    struct Preset: Identifiable, Codable, Equatable {
         let name: String
         let volumes: [String: Float]
         let isFree: Bool
@@ -228,21 +56,99 @@ struct SleepSoundTrack: Identifiable, Equatable {
         var id: String { name }
     }
 
-    static let presets: [Preset] = [
-        Preset(name: "ليلة مطر وبحر", volumes: ["rain": 0.55, "ocean": 0.45], isFree: true),
-        Preset(name: "سكون الليل والمروحة", volumes: ["night_crickets": 0.55, "fan": 0.45], isFree: true),
-        Preset(name: "دفء بابور الجاز والمطر", volumes: ["kerosene_stove": 0.60, "rain": 0.40], isFree: false),
-        Preset(name: "هدوء الغسالة والمطر", volumes: ["auto_washer": 0.60, "rain": 0.35], isFree: false),
-        Preset(name: "نوم الغابة والليل", volumes: ["forest_night": 0.55, "night_crickets": 0.45], isFree: false),
-        Preset(name: "عاصفة رعدية دافئة", volumes: ["thunderstorm": 0.65, "fireplace": 0.35], isFree: false),
-        Preset(name: "رحلة الطائرة الليلية", volumes: ["airplane_cabin": 0.65, "brown_noise": 0.35], isFree: false),
-        Preset(name: "غسالة يدوية وتكييف", volumes: ["manual_washer": 0.55, "ac_hum": 0.45], isFree: false)
+    static let library: [SleepSoundTrack] = [
+        // الطبيعة والأمطار (19)
+        SleepSoundTrack(id: "rain", title: "مطر هادئ", subtitle: "تسجيل مطر طبيعي متواصل", iconName: "cloud.rain.fill", fileName: "rain", isFree: true, categoryId: "nature"),
+        SleepSoundTrack(id: "rain_on_window", title: "مطر على النافذة", subtitle: "قطرات ناعمة على زجاج الغرفة ليلاً", iconName: "window.vertical.closed", fileName: "rain_on_window", isFree: true, categoryId: "nature"),
+        SleepSoundTrack(id: "rain_on_tent", title: "مطر على خيمة", subtitle: "إيقاع مطر دافئ فوق سقف الخيمة", iconName: "tent.fill", fileName: "rain_on_tent", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "rain_on_tin_roof", title: "مطر على سقف صفيح", subtitle: "نوستالجيا المطر الهادئ على السقف المعدني", iconName: "cloud.heavyrain.fill", fileName: "rain_on_tin_roof", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "rain_on_leaves", title: "مطر على ورق الشجر", subtitle: "قطرات ناعمة بين أوراق الغابة الخضراء", iconName: "leaf.arrow.triangle.circlepath", fileName: "rain_on_leaves", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "night_rain_street", title: "مطر في شارع هادئ", subtitle: "همس مطر منتصف الليل من نافذة الغرفة", iconName: "cloud.moon.rain.fill", fileName: "night_rain_street", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "distant_rolling_thunder", title: "رعد بعيد وعميق", subtitle: "هدير رعد بعيد دافئ بدون صواعق مفاجئة", iconName: "cloud.bolt.fill", fileName: "distant_rolling_thunder", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "thunderstorm", title: "رعد ومطر غزير", subtitle: "مطر متواصل مع رعد بعيد مريح", iconName: "cloud.bolt.rain.fill", fileName: "thunderstorm", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "ocean", title: "أمواج البحر", subtitle: "مدّ وجزر حقيقي دافئ للشاطئ ليلاً", iconName: "water.waves", fileName: "ocean", isFree: true, categoryId: "nature"),
+        SleepSoundTrack(id: "ocean_from_cabin", title: "البحر من داخل شاليه", subtitle: "أمواج مكتومة دافئة خلف جدار خشبي", iconName: "house.lodge.fill", fileName: "ocean_from_cabin", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "stream_water", title: "جدول ماء جارٍ", subtitle: "خرير ماء عذب فوق حصى الغابة", iconName: "drop.fill", fileName: "stream_water", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "waterfall_soft", title: "شلال ماء هادئ", subtitle: "تدفق شلال بعيد لعزل الضجيج بنعومة", iconName: "humidity.fill", fileName: "waterfall_soft", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "courtyard_fountain", title: "نافورة الفناء العربي", subtitle: "خرير نافورة حجرية هادئة في حديقة ليلية", iconName: "drop.circle.fill", fileName: "courtyard_fountain", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "night_crickets", title: "صوت الليل والصراصير", subtitle: "سكون ليل ريفي مع صراصير هادئة", iconName: "moon.stars.fill", fileName: "night_crickets", isFree: true, categoryId: "nature"),
+        SleepSoundTrack(id: "forest_night", title: "صوت الغابة ليلاً", subtitle: "نسيم هادئ بين أشجار الصنوبر ليلاً", iconName: "leaf.fill", fileName: "forest_night", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "lake_night_frogs", title: "بحيرة الريف والضفادع", subtitle: "ليلة ريفية دافئة بجانب بحيرة هادئة", iconName: "moon.haze.fill", fileName: "lake_night_frogs", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "dawn_birds_breeze", title: "نسيم الفجر والعصافير", subtitle: "هواء الصباح مع زقزقة عصافير بعيدة", iconName: "sunrise.fill", fileName: "dawn_birds_breeze", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "desert_night_wind", title: "نسيم الصحراء الليلي", subtitle: "هواء ليل ناعم فوق الرمال الهادئة", iconName: "wind", fileName: "desert_night_wind", isFree: false, categoryId: "nature"),
+        SleepSoundTrack(id: "snow_wind", title: "نسيم الشتاء الدافئ", subtitle: "رياح شتوية هادئة خلف نافذة الغرفة", iconName: "cloud.snow.fill", fileName: "snow_wind", isFree: false, categoryId: "nature"),
+
+        // المنزل والنوستالجيا (19)
+        SleepSoundTrack(id: "egyptian_gas_burner", title: "شعلة النار (طاسة الطعمية)", subtitle: "هدير شعلة الغاز المصرية الدافئ والعميق", iconName: "flame.fill", fileName: "egyptian_gas_burner", isFree: true, categoryId: "home"),
+        SleepSoundTrack(id: "kerosene_stove", title: "بابور الجاز", subtitle: "دفء الشعلة المضغوطة المستمر الحقيقي", iconName: "flame.circle.fill", fileName: "kerosene_stove", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "auto_washer", title: "الغسالة الأوتوماتيك", subtitle: "تدحرج حقيقي هادئ ومستمر للغسيل العميق", iconName: "arrow.triangle.2.circlepath.circle.fill", fileName: "auto_washer", isFree: true, categoryId: "home"),
+        SleepSoundTrack(id: "manual_washer", title: "الغسالة العادية القديمة", subtitle: "تقليب مروحة سفلية وهدير موتور دافئ", iconName: "washer.fill", fileName: "manual_washer", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "twin_tub_wash", title: "الغسالة الحوضين (غسيل)", subtitle: "دوران متناوب مع رش ماء هادئ ومريح", iconName: "dial.medium.fill", fileName: "twin_tub_wash", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "twin_tub_spin", title: "الغسالة الحوضين (عصّارة)", subtitle: "هدير ثابت ومنخفض لعزل الضجيج ليلاً", iconName: "tornado.circle.fill", fileName: "twin_tub_spin", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "dishwasher_night", title: "غسالة الأطباق الليلية", subtitle: "دورة غسيل هادئة ومكتومة خلف الباب", iconName: "dishwasher.fill", fileName: "dishwasher_night", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "fan", title: "صوت المروحة", subtitle: "همهمة ناعمة وثابتة لمروحة الغرفة", iconName: "fan.fill", fileName: "fan", isFree: true, categoryId: "home"),
+        SleepSoundTrack(id: "ceiling_fan", title: "مروحة السقف", subtitle: "إيقاع هواء هادئ ودافئ في غرفة النوم", iconName: "fanblades.fill", fileName: "ceiling_fan", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "ac_hum", title: "صوت التكييف", subtitle: "نسيم بارد ثابت مع رنين الضاغط الهادئ", iconName: "snowflake", fileName: "ac_hum", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "space_heater", title: "الدفاية الكهربائية", subtitle: "هواء شتوي دافئ وهمهمة ناعمة للنوم", iconName: "heater.vertical.fill", fileName: "space_heater", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "exhaust_hood", title: "شفّاط المطبخ الهادئ", subtitle: "همهمة مستمرة لعزل الضجيج وتهدئة الأعصاب", iconName: "aqi.low", fileName: "exhaust_hood", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "fireplace", title: "نار المدفأة الدافئة", subtitle: "دفء الحطب وفرقعة طبيعية ناعمة", iconName: "fireplace.fill", fileName: "fireplace", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "kettle_simmer", title: "براد الشاي الهادئ", subtitle: "غليان خافت دافئ على نار هادئة شتاءً", iconName: "cup.and.saucer.fill", fileName: "kettle_simmer", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "fridge_hum", title: "همهمة الثلاجة ليلاً", subtitle: "سكون المنزل الليلي مع طنين دافئ خافت", iconName: "refrigerator.fill", fileName: "fridge_hum", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "pc_fan_hum", title: "مروحة المكتب للتركيز", subtitle: "همهمة كمبيوتر ناعمة للمذاكرة والعمل", iconName: "desktopcomputer", fileName: "pc_fan_hum", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "page_turning_study", title: "مذاكرة وتقليب الصفحات", subtitle: "تقليب أوراق وكتابة قلم رصاص هادئة", iconName: "book.pages.fill", fileName: "page_turning_study", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "cat_purring", title: "خرخرة قطة هادئة", subtitle: "صوت دافئ حنون يخفض التوتر قبل النوم", iconName: "pawprint.fill", fileName: "cat_purring", isFree: false, categoryId: "home"),
+        SleepSoundTrack(id: "clock_ticking", title: "دقات ساعة خشبية", subtitle: "إيقاع بطيء مريح للتركيز والنوم الهادئ", iconName: "clock.fill", fileName: "clock_ticking", isFree: false, categoryId: "home"),
+
+        // السفر والمحركات (7)
+        SleepSoundTrack(id: "train", title: "قطار القضبان القديمة", subtitle: "إيقاع سكة الحديد الحقيقي الدافئ بدون صافرة", iconName: "tram.fill", fileName: "train", isFree: true, categoryId: "travel"),
+        SleepSoundTrack(id: "night_bus_highway", title: "أتوبيس سفر ليلي", subtitle: "هدير طريق سريع هادئ للنوم العميق", iconName: "bus.fill", fileName: "night_bus_highway", isFree: false, categoryId: "travel"),
+        SleepSoundTrack(id: "airplane_cabin", title: "مقصورة الطائرة", subtitle: "هدير رحلة ليلية مستقرة فوق السحاب", iconName: "airplane", fileName: "airplane_cabin", isFree: false, categoryId: "travel"),
+        SleepSoundTrack(id: "ship_engine", title: "محرك السفينة", subtitle: "رنين عميق وسط البحر الهادئ ليلاً", iconName: "ferry.fill", fileName: "ship_engine", isFree: false, categoryId: "travel"),
+        SleepSoundTrack(id: "wooden_sailboat_creak", title: "قارب خشبي في البحر", subtitle: "تمايل هادئ فوق الماء مع همس الخشب", iconName: "sailboat.fill", fileName: "wooden_sailboat_creak", isFree: false, categoryId: "travel"),
+        SleepSoundTrack(id: "car_rain", title: "سيارة تحت المطر", subtitle: "صوت الطريق الدافئ مع مطر على الزجاج", iconName: "car.fill", fileName: "car_rain", isFree: false, categoryId: "travel"),
+        SleepSoundTrack(id: "car_idle", title: "محرك سيارة متوقفة", subtitle: "هدير هادئ ومستقر لتنويم الأطفال", iconName: "car.side.fill", fileName: "car_idle", isFree: false, categoryId: "travel"),
+
+        // تهدئة الرضّع والأطفال (6)
+        SleepSoundTrack(id: "baby_shushing", title: "صوت «شـشـشـش» للرضّع", subtitle: "إيقاع تهدئة ناعم ومجرّب لنوم الأطفال", iconName: "speaker.wave.2.fill", fileName: "baby_shushing", isFree: false, categoryId: "baby"),
+        SleepSoundTrack(id: "womb_heartbeat", title: "نبض هادئ للأطفال", subtitle: "نبض دافئ ناعم لتهدئة الرضّع والاسترخاء", iconName: "heart.fill", fileName: "womb_heartbeat", isFree: false, categoryId: "baby"),
+        SleepSoundTrack(id: "lullaby_music_box", title: "صندوق موسيقى ناعم", subtitle: "نغمة خشبية هادئة بطيئة لنوم عميق", iconName: "music.note.list", fileName: "lullaby_music_box", isFree: false, categoryId: "baby"),
+        SleepSoundTrack(id: "hair_dryer", title: "مجفف الشعر الدافئ", subtitle: "تدفق هواء ناعم لعزل الضجيج وتهدئة الأطفال", iconName: "wind.circle.fill", fileName: "hair_dryer", isFree: false, categoryId: "baby"),
+        SleepSoundTrack(id: "vacuum_cleaner", title: "المكنسة الكهربائية", subtitle: "همهمة ناعمة من غرفة مجاورة لتنويم عميق", iconName: "aqi.medium", fileName: "vacuum_cleaner", isFree: false, categoryId: "baby"),
+        SleepSoundTrack(id: "warm_shower", title: "الدُش الدافئ الهادئ", subtitle: "تدفق ماء الاستحمام المريح خلف الباب", iconName: "shower.fill", fileName: "warm_shower", isFree: false, categoryId: "baby"),
+
+        // التأمل والفضاء والضوضاء (7)
+        SleepSoundTrack(id: "chinese_flute", title: "الناي الصيني الهادئ", subtitle: "ألحان ناي البامبو البطئية للتأمل والنوم", iconName: "music.note", fileName: "chinese_flute", isFree: true, categoryId: "meditation"),
+        SleepSoundTrack(id: "deep_space_drone", title: "همهمة الفضاء العميق", subtitle: "أجواء كونية دافئة للرصد الليلي والنوم", iconName: "globe.americas.fill", fileName: "deep_space_drone", isFree: false, categoryId: "meditation"),
+        SleepSoundTrack(id: "tibetan_singing_bowls", title: "أوعية التبت الصوتية", subtitle: "رنين تأملي عميق لتمارين التنفس 4-7-8", iconName: "bell.and.waves.left.and.right.fill", fileName: "tibetan_singing_bowls", isFree: false, categoryId: "meditation"),
+        SleepSoundTrack(id: "bamboo_wind_chimes", title: "أجراس الرياح الخشبية", subtitle: "طرقات بامبو ناعمة مع نسيم المساء", iconName: "leaf.circle.fill", fileName: "bamboo_wind_chimes", isFree: false, categoryId: "meditation"),
+        SleepSoundTrack(id: "white_noise", title: "الضوضاء البيضاء", subtitle: "عزل ناعم للضجيج الخارجي", iconName: "waveform", fileName: "white_noise", isFree: false, categoryId: "meditation"),
+        SleepSoundTrack(id: "pink_noise", title: "الضوضاء الوردية", subtitle: "ترددات متوازنة للنوم العميق", iconName: "waveform.path", fileName: "pink_noise", isFree: false, categoryId: "meditation"),
+        SleepSoundTrack(id: "brown_noise", title: "الضوضاء البنية", subtitle: "عمق صوتي فائق لهدوء الأعصاب", iconName: "speaker.wave.3.fill", fileName: "brown_noise", isFree: false, categoryId: "meditation")
     ]
 
-    static func tracks(in category: SleepSoundCategory) -> [SleepSoundTrack] {
-        guard category != .all else { return library }
-        return library.filter { $0.category == category }
-    }
+    static let presets: [Preset] = [
+        Preset(name: "شعلة النار ومطر الصفيح", volumes: ["egyptian_gas_burner": 0.58, "rain_on_tin_roof": 0.42], isFree: false),
+        Preset(name: "الناي الصيني والمطر", volumes: ["chinese_flute": 0.52, "rain_on_window": 0.45], isFree: true),
+        Preset(name: "الغسالة الأوتوماتيك والمطر", volumes: ["auto_washer": 0.60, "rain": 0.40], isFree: true),
+        Preset(name: "قطار القضبان والمطر", volumes: ["train": 0.58, "rain_on_window": 0.40], isFree: true),
+        Preset(name: "مطر النافذة والبحر", volumes: ["rain_on_window": 0.55, "ocean": 0.45], isFree: true),
+        Preset(name: "غسالة حوضين ومروحة سقف", volumes: ["twin_tub_wash": 0.55, "ceiling_fan": 0.45], isFree: false),
+        Preset(name: "دفء بابور الجاز والشتاء", volumes: ["kerosene_stove": 0.58, "snow_wind": 0.42], isFree: false),
+        Preset(name: "غسالة قديمة وتكييف", volumes: ["manual_washer": 0.55, "ac_hum": 0.45], isFree: false),
+        Preset(name: "تهدئة الرضّع (شـشـش + نبض)", volumes: ["baby_shushing": 0.55, "womb_heartbeat": 0.45], isFree: false),
+        Preset(name: "الفضاء العميق وأوعية التبت", volumes: ["deep_space_drone": 0.55, "tibetan_singing_bowls": 0.45], isFree: false),
+        Preset(name: "أتوبيس ليلي ومطر خفيف", volumes: ["night_bus_highway": 0.60, "rain_on_window": 0.35], isFree: false),
+        Preset(name: "خرخرة القطة والمدفأة", volumes: ["cat_purring": 0.58, "fireplace": 0.42], isFree: false)
+    ]
+}
+
+private struct CloudSoundCatalogEnvelope: Codable {
+    let version: Int?
+    let updatedAt: String?
+    let baseAudioURL: String?
+    let categories: [SleepSoundCategoryInfo]?
+    let tracks: [SleepSoundTrack]
+    let presets: [SleepSoundTrack.Preset]?
 }
 
 @Observable
@@ -252,6 +158,17 @@ final class SleepSoundMixerEngine {
     static let previewDurationSeconds: Double = 5.0
     private static let previewTicks = 50 // 50 * 100ms = 5.0s
     private static let previewBaseVolume: Float = 0.78
+    private static let catalogURLString = "https://drahmedelgarhy.github.io/madar-ios/sounds-catalog.json"
+    private static let defaultAudioBaseURL = "https://drahmedelgarhy.github.io/madar-ios/sounds/"
+    private static let catalogCacheKey = "madar.sounds.catalog.cache.v1"
+
+    // Live dynamic catalog (embedded defaults + over-the-air updates from sounds-catalog.json)
+    var tracks: [SleepSoundTrack] = SleepSoundTrack.library
+    var categories: [SleepSoundCategoryInfo] = SleepSoundCategoryInfo.defaultCategories
+    var presets: [SleepSoundTrack.Preset] = SleepSoundTrack.presets
+    var isRefreshingCatalog: Bool = false
+    var downloadingTrackIDs: Set<String> = []
+    var remoteAudioBaseURL: String = SleepSoundMixerEngine.defaultAudioBaseURL
 
     var activeVolumes: [String: Float] = [:]
     var sleepTimerMinutesRemaining: Int?
@@ -268,21 +185,31 @@ final class SleepSoundMixerEngine {
     @ObservationIgnored private var previewPlayer: AVAudioPlayer?
     @ObservationIgnored private var previewTask: Task<Void, Never>?
 
+    init() {
+        loadCachedCatalog()
+        Task { await refreshCatalog() }
+    }
+
     var isPlayingAny: Bool {
         !activeVolumes.isEmpty
     }
 
     var previewingTrack: SleepSoundTrack? {
         guard let id = previewingTrackID else { return nil }
-        return SleepSoundTrack.library.first(where: { $0.id == id })
+        return tracks.first(where: { $0.id == id })
     }
 
     var activeSummaryLabel: String {
         guard !activeVolumes.isEmpty else { return "جاهز للتشغيل" }
-        let titles = SleepSoundTrack.library
+        let titles = tracks
             .filter { activeVolumes[$0.id] != nil }
             .map(\.title)
-        return titles.joined(separator: " + ")
+        return titles.isEmpty ? "جاهز للتشغيل" : titles.joined(separator: " + ")
+    }
+
+    func tracks(in categoryId: String) -> [SleepSoundTrack] {
+        guard categoryId != "all" else { return tracks }
+        return tracks.filter { $0.categoryId == categoryId }
     }
 
     func isTrackActive(_ trackID: String) -> Bool {
@@ -293,10 +220,69 @@ final class SleepSoundMixerEngine {
         previewingTrackID == trackID
     }
 
+    func isDownloading(_ trackID: String) -> Bool {
+        downloadingTrackIDs.contains(trackID)
+    }
+
     func volume(for trackID: String) -> Float {
         activeVolumes[trackID] ?? 0.6
     }
 
+    // MARK: - Over-The-Air Cloud Sound Catalog Sync
+    func refreshCatalog() async {
+        guard let url = URL(string: Self.catalogURLString) else { return }
+        isRefreshingCatalog = true
+        defer { isRefreshingCatalog = false }
+
+        do {
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+            req.setValue("application/json", forHTTPHeaderField: "Accept")
+            let (data, response) = try await URLSession.shared.data(for: req)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                return
+            }
+            let envelope = try JSONDecoder().decode(CloudSoundCatalogEnvelope.self, from: data)
+            applyEnvelope(envelope)
+            UserDefaults.standard.set(data, forKey: Self.catalogCacheKey)
+        } catch {
+            // Silently fall back to cached or bundled library
+        }
+    }
+
+    private func loadCachedCatalog() {
+        guard let data = UserDefaults.standard.data(forKey: Self.catalogCacheKey),
+              let envelope = try? JSONDecoder().decode(CloudSoundCatalogEnvelope.self, from: data) else {
+            return
+        }
+        applyEnvelope(envelope)
+    }
+
+    private func applyEnvelope(_ envelope: CloudSoundCatalogEnvelope) {
+        if let base = envelope.baseAudioURL, !base.isEmpty {
+            remoteAudioBaseURL = base.hasSuffix("/") ? base : base + "/"
+        }
+        if !envelope.tracks.isEmpty {
+            // Preserve all cloud catalog tracks, and append any bundled fallback tracks not listed
+            var merged = envelope.tracks
+            let remoteIDs = Set(envelope.tracks.map(\.id))
+            for fallback in SleepSoundTrack.library where !remoteIDs.contains(fallback.id) {
+                merged.append(fallback)
+            }
+            tracks = merged
+        }
+        if let cats = envelope.categories, !cats.isEmpty {
+            if cats.first?.id == "all" {
+                categories = cats
+            } else {
+                categories = [.allCategory] + cats
+            }
+        }
+        if let remotePresets = envelope.presets, !remotePresets.isEmpty {
+            presets = remotePresets
+        }
+    }
+
+    // MARK: - 5-Second Auto-Stop Preview (Supports Bundled + On-Demand Cloud Sounds)
     func startPreview(for track: SleepSoundTrack, isPro: Bool) {
         if previewingTrackID == track.id {
             stopPreview()
@@ -307,11 +293,19 @@ final class SleepSoundMixerEngine {
         lastError = nil
         configureAudioSession()
 
-        guard let url = resolveAudioURL(fileName: track.fileName) else {
-            lastError = "تعذر العثور على ملف الصوت \(track.title)."
-            return
+        if let localURL = resolveLocalAudioURL(fileName: track.fileName) {
+            beginPreviewPlayback(for: track, url: localURL, isPro: isPro)
+        } else {
+            Task { [weak self] in
+                guard let self else { return }
+                if let downloadedURL = await self.downloadTrackToCache(track) {
+                    self.beginPreviewPlayback(for: track, url: downloadedURL, isPro: isPro)
+                }
+            }
         }
+    }
 
+    private func beginPreviewPlayback(for track: SleepSoundTrack, url: URL, isPro: Bool) {
         do {
             let player = try AVAudioPlayer(contentsOf: url)
             player.numberOfLoops = -1
@@ -319,7 +313,6 @@ final class SleepSoundMixerEngine {
             player.prepareToPlay()
             player.play()
 
-            // Duck currently active mixer tracks so the previewed sound stands out clearly.
             for (id, activePlayer) in players {
                 let stored = activeVolumes[id] ?? 0.6
                 activePlayer.volume = stored * 0.2
@@ -345,7 +338,6 @@ final class SleepSoundMixerEngine {
                     self.previewProgress = Double(tick) / Double(Self.previewTicks)
                     self.previewSecondsRemaining = max(1, Int(ceil(Self.previewDurationSeconds - elapsed)))
 
-                    // Smooth fade-out during the last 400ms to prevent an audio click.
                     if tick >= Self.previewTicks - 4 {
                         let remainingSteps = Float(Self.previewTicks - tick)
                         let factor = max(0.0, remainingSteps / 4.0)
@@ -369,7 +361,6 @@ final class SleepSoundMixerEngine {
         previewSecondsRemaining = 0
         previewProgress = 0.0
 
-        // Restore active mixer track volumes.
         for (id, player) in players {
             player.volume = activeVolumes[id] ?? 0.6
         }
@@ -406,7 +397,7 @@ final class SleepSoundMixerEngine {
     func applyMix(_ volumes: [String: Float], isPro: Bool) -> Bool {
         stopPreview()
         let requiredTracks = volumes.keys.compactMap { id in
-            SleepSoundTrack.library.first(where: { $0.id == id })
+            tracks.first(where: { $0.id == id })
         }
         if !isPro && requiredTracks.contains(where: { !$0.isFree }) {
             return false
@@ -415,7 +406,7 @@ final class SleepSoundMixerEngine {
         stopAll()
         var startedAny = false
         for (trackID, vol) in volumes {
-            guard let track = SleepSoundTrack.library.first(where: { $0.id == trackID }) else { continue }
+            guard let track = tracks.first(where: { $0.id == trackID }) else { continue }
             if !track.isFree && !isPro { continue }
             if !isPro && activeVolumes.count >= Self.freeMaxLayers { break }
             startTrack(track, volume: max(0.1, min(1.0, vol)))
@@ -467,15 +458,24 @@ final class SleepSoundMixerEngine {
         return str
     }
 
+    // MARK: - Playback + Automatic Cloud Download & Permanent Offline Cache
     private func startTrack(_ track: SleepSoundTrack, volume: Float) {
         lastError = nil
         configureAudioSession()
 
-        guard let url = resolveAudioURL(fileName: track.fileName) else {
-            lastError = "تعذر العثور على ملف الصوت \(track.title)."
-            return
+        if let localURL = resolveLocalAudioURL(fileName: track.fileName) {
+            playLocalTrack(track, url: localURL, volume: volume)
+        } else {
+            Task { [weak self] in
+                guard let self else { return }
+                if let downloadedURL = await self.downloadTrackToCache(track) {
+                    self.playLocalTrack(track, url: downloadedURL, volume: volume)
+                }
+            }
         }
+    }
 
+    private func playLocalTrack(_ track: SleepSoundTrack, url: URL, volume: Float) {
         do {
             let player = try AVAudioPlayer(contentsOf: url)
             player.numberOfLoops = -1
@@ -520,15 +520,63 @@ final class SleepSoundMixerEngine {
         try? session.setActive(true)
     }
 
-    private func resolveAudioURL(fileName: String) -> URL? {
+    private func cloudCacheDirectory() -> URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        let dir = base.appendingPathComponent("MadarCloudSounds", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        return dir
+    }
+
+    private func cachedFileURL(fileName: String) -> URL? {
+        let clean = fileName.hasSuffix(".m4a") ? fileName : "\(fileName).m4a"
+        return cloudCacheDirectory()?.appendingPathComponent(clean)
+    }
+
+    private func resolveLocalAudioURL(fileName: String) -> URL? {
+        let stem = fileName.replacingOccurrences(of: ".m4a", with: "")
+        // 1. Check permanent downloaded cloud cache first (allows over-the-air audio upgrades!)
+        if let cached = cachedFileURL(fileName: stem), FileManager.default.fileExists(atPath: cached.path) {
+            return cached
+        }
+        // 2. Check bundled offline app resources
         for ext in ["m4a", "wav", "mp3"] {
-            if let url = Bundle.main.url(forResource: fileName, withExtension: ext, subdirectory: "Sounds") {
+            if let url = Bundle.main.url(forResource: stem, withExtension: ext, subdirectory: "Sounds") {
                 return url
             }
-            if let url = Bundle.main.url(forResource: fileName, withExtension: ext) {
+            if let url = Bundle.main.url(forResource: stem, withExtension: ext) {
                 return url
             }
         }
         return nil
+    }
+
+    private func downloadTrackToCache(_ track: SleepSoundTrack) async -> URL? {
+        let cleanName = track.fileName.hasSuffix(".m4a") ? track.fileName : "\(track.fileName).m4a"
+        let urlString = track.remoteURL ?? "\(remoteAudioBaseURL)\(cleanName)"
+        guard let remoteURL = URL(string: urlString),
+              let destURL = cachedFileURL(fileName: cleanName) else {
+            lastError = "تعذر العثور على رابط الصوت \(track.title)."
+            return nil
+        }
+
+        downloadingTrackIDs.insert(track.id)
+        defer { downloadingTrackIDs.remove(track.id) }
+
+        do {
+            let (data, response) = try await URLSession.shared.data(from: remoteURL)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode), data.count > 1024 else {
+                lastError = "تعذر تنزيل صوت \(track.title) الآن. تحقق من الاتصال بالإنترنت."
+                return nil
+            }
+            try data.write(to: destURL, options: .atomic)
+            return destURL
+        } catch {
+            lastError = "تعذر تنزيل \(track.title): \(error.localizedDescription)"
+            return nil
+        }
     }
 }
