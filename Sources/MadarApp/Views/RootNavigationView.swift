@@ -77,6 +77,9 @@ final class MadarNavigationRouter {
 struct RootNavigationView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(UserProfileStore.self) private var userProfile
+    @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Environment(MadarAdMobService.self) private var adManager
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.modelContext) private var modelContext
     @Query private var habits: [HabitItem]
@@ -114,7 +117,25 @@ struct RootNavigationView: View {
             seedDefaultHabitsIfNeeded()
             if !userProfile.hasCompletedOnboarding {
                 showOnboarding = true
+            } else {
+                adManager.startIfNeeded()
             }
+        }
+        .onChange(of: showOnboarding) { _, isShowing in
+            if !isShowing {
+                adManager.startIfNeeded()
+            }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                adManager.handleAppDidBecomeActive(
+                    isPro: subscriptionManager.isPro,
+                    isOnboardingActive: showOnboarding
+                )
+            }
+        }
+        .onChange(of: router.activeTab) { _, _ in
+            adManager.registerNavigationAndMaybeShowInterstitial(isPro: subscriptionManager.isPro)
         }
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingFlowView()

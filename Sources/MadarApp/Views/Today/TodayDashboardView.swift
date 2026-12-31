@@ -48,6 +48,7 @@ struct TodayDashboardView: View {
                         dailyZodiacHighlightCard
                         featuredArticleStripCard
                         dynamicRemoteSectionsSection
+                        MadarNativeAdCard()
                         widgetsSiriStripCard
                         morningRoutineBanner
                         moodCheckInCard
@@ -55,6 +56,7 @@ struct TodayDashboardView: View {
                         habitsCard
                         moodChartCard
                         affirmationStoryCard
+                        MadarBannerAdCard()
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 10)

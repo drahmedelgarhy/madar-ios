@@ -181,6 +181,8 @@ struct MadarArticlesView: View {
                     .buttonStyle(.plain)
                 }
 
+                MadarBannerAdCard()
+
                 // Articles List
                 if filteredArticles.isEmpty {
                     VStack(spacing: 8) {

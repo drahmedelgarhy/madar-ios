@@ -118,6 +118,7 @@ public struct DailyZodiacGuide: Identifiable, Codable, Equatable, Sendable {
     public let summaryAr: String
     public let workAdviceAr: String
     public let relationshipAdviceAr: String
+    public let friendshipAdviceAr: String?
     public let financeAdviceAr: String
     public let wellnessAdviceAr: String
     public let goldenTipAr: String
@@ -126,9 +127,14 @@ public struct DailyZodiacGuide: Identifiable, Codable, Equatable, Sendable {
     public let calmScore: Int
     public let loveScore: Int?
     public let financeScore: Int?
+    public let healthScore: Int?
+    public let friendshipScore: Int?
     public let bestMatchSlug: String
     public let bestMatchNameAr: String?
+    public let friendshipMatchNameAr: String?
     public let luckyColor: String
+    public let luckyNumber: Int?
+    public let goldenHourAr: String?
     public let actionChecklist: [String]
 
     public var id: String { signSlug }
@@ -146,6 +152,24 @@ public struct DailyZodiacGuide: Identifiable, Codable, Equatable, Sendable {
         if let bm = bestMatchNameAr, !bm.isEmpty { return bm }
         return (MadarZodiacSign(rawValue: bestMatchSlug) ?? .libra).fullNameAr
     }
+
+    public var displayFriendshipMatch: String {
+        if let fm = friendshipMatchNameAr, !fm.isEmpty { return fm }
+        let idx = MadarZodiacSign.allCases.firstIndex(of: resolvedSign) ?? 0
+        return MadarZodiacSign.allCases[(idx + 4) % 12].fullNameAr
+    }
+
+    public var displayFriendshipAdvice: String {
+        if let fa = friendshipAdviceAr, !fa.isEmpty { return fa }
+        return "التواصل الصادق مع صديق مقرّب اليوم يمنحك دعماً إيجابياً ويفتح مساحة لأفكار مشتركة مميزة."
+    }
+
+    public var resolvedLoveScore: Int { loveScore ?? calmScore }
+    public var resolvedHealthScore: Int { healthScore ?? energyScore }
+    public var resolvedFinanceScore: Int { financeScore ?? max(68, focusScore - 3) }
+    public var resolvedFriendshipScore: Int { friendshipScore ?? min(96, calmScore + 4) }
+    public var resolvedLuckyNumber: Int { luckyNumber ?? ((energyScore % 9) + 1) }
+    public var resolvedGoldenHour: String { goldenHourAr ?? "10:00 صباحاً – 11:30 صباحاً" }
 }
 
 public struct DailyZodiacArticleSectionDTO: Codable, Equatable, Sendable {
@@ -186,7 +210,7 @@ public struct MadarDailyFeedEnvelope: Codable, Equatable, Sendable {
 
 public enum DailyZodiacSharedStore {
     public static let feedURLString = "https://abrag.net/feed/madar-daily.json"
-    private static let cachedFeedKey = "madar.daily.zodiac.feed.v2"
+    private static let cachedFeedKey = "madar.daily.zodiac.feed.v3"
     private static let selectedSignKey = "madar.daily.zodiac.selected_sign.v2"
 
     private static var sharedDefaults: UserDefaults {
@@ -277,10 +301,15 @@ public enum DailyZodiacSharedStore {
         let dayOfYear = Calendar(identifier: .gregorian).ordinality(of: .day, in: .year, for: date) ?? 1
         let idx = MadarZodiacSign.allCases.firstIndex(of: sign) ?? 0
         let seed = (dayOfYear * 17 + idx * 31)
-        let energy = 72 + (seed % 23)
-        let focus = 70 + ((seed / 3) % 25)
-        let calm = 74 + ((seed / 5) % 21)
+        let energy = 74 + (seed % 22)
+        let focus = 72 + ((seed / 3) % 24)
+        let calm = 75 + ((seed / 5) % 20)
+        let love = 76 + ((seed / 2) % 20)
+        let finance = 73 + ((seed / 4) % 21)
+        let health = 77 + ((seed / 7) % 19)
+        let friendship = 79 + ((seed / 6) % 18)
         let matchSign = MadarZodiacSign.allCases[(idx + 4 + (dayOfYear % 3)) % 12]
+        let friendSign = MadarZodiacSign.allCases[(idx + 2 + (dayOfYear % 5)) % 12]
         let colors = ["الأزرق البترولي", "الذهبي الدافئ", "الأخضر الزمردي", "الأبيض اللؤلؤي", "الكحلي الهادئ"]
         let color = colors[seed % colors.count]
 
@@ -293,22 +322,28 @@ public enum DailyZodiacSharedStore {
             headlineAr: "طاقة متوازنة وفرص هادئة لإنجاز أولوياتك بوضوح",
             summaryAr: "يحمل يومك لـ \(sign.fullNameAr) إيقاعاً عملياً مستقراً يساعدك على ترتيب أفكارك والبدء بالخطوات الأكثر تأثيراً بهدوء وثقة.",
             workAdviceAr: "ركّز على مهمة رئيسية واحدة في النصف الأول من اليوم، وتجنب تشتيت طاقتك في تفاصيل جانبية غير عاجلة.",
-            relationshipAdviceAr: "الاستماع الهادئ واللطف في التعبير يفتحان مساحة رائعة للتفاهم وتقوية الروابط القريبة اليوم.",
+            relationshipAdviceAr: "الاستماع الهادئ واللطف في التعبير يفتحان مساحة رائعة للتفاهم وتقوية الروابط العاطفية اليوم.",
+            friendshipAdviceAr: "مبادرة لطيفة أو تواصل قصير مع صديق مقرّب اليوم يضفي دفئاً وبهجة مميزة على يومك.",
             financeAdviceAr: "راجع التزاماتك الأساسية قبل أي قرار شراء غير مخطط له؛ الخطوات المدروسة تمنحك راحة أكبر.",
             wellnessAdviceAr: "خصص 10 دقائق مساءً للتنفس الهادئ أو الاستماع لأصوات الطبيعة لتجديد صفائك الذهني قبل النوم.",
             goldenTipAr: "خطوة واحدة متقنة اليوم تصنع فارقاً أعمق من عشر خطوات متعجّلة.",
             energyScore: energy,
             focusScore: focus,
             calmScore: calm,
-            loveScore: 76 + (seed % 18),
-            financeScore: 72 + ((seed / 2) % 20),
+            loveScore: love,
+            financeScore: finance,
+            healthScore: health,
+            friendshipScore: friendship,
             bestMatchSlug: matchSign.rawValue,
             bestMatchNameAr: matchSign.fullNameAr,
+            friendshipMatchNameAr: friendSign.fullNameAr,
             luckyColor: color,
+            luckyNumber: (seed % 9) + 1,
+            goldenHourAr: "10:00 صباحاً – 11:30 صباحاً",
             actionChecklist: [
                 "حدد أهم أولوية ليومك قبل منتصف النهار.",
                 "خذ استراحة تنفس 4-7-8 لمدة دقيقتين بين المهام.",
-                "اختم مساءك بجلسة هادئة من أصوات النوم في مدار."
+                "تواصل مع صديق أو شخص عزيز بكلمة طيبة اليوم."
             ]
         )
     }

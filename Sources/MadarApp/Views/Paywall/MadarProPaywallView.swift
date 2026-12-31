@@ -11,6 +11,7 @@ struct MadarProPaywallView: View {
 
     private var benefits: [(String, String)] {
         [
+            ("تجربة هادئة 100% بدون أي إعلانات في كامل التطبيق", "hand.raised.slash.fill"),
             ("ميكسر أصوات النوم العميق الكامل (\(sleepMixer.tracks.count) صوتاً + دمج غير محدود)", "headphones"),
             ("حفظ خلطات النوم المخصصة ومؤقت التلاشي الهادئ", "bookmark.fill"),
             ("إملاء صوتي عربي غير محدود داخل المفكرة الآمنة", "mic.fill"),

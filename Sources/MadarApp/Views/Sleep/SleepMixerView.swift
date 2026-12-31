@@ -5,6 +5,7 @@ struct SleepMixerView: View {
     @Environment(ThemeManager.self) private var themeManager
     @Environment(SleepSoundMixerEngine.self) private var mixer
     @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Environment(MadarAdMobService.self) private var adManager
     @Environment(\.modelContext) private var modelContext
 
     @Binding var selectedSection: FocusSubSection
@@ -431,28 +432,56 @@ struct SleepMixerView: View {
             .madarCard(palette, cornerRadius: 20)
         }
 
-        if let lockedTrack = mixer.lastPreviewedLockedTrack, !subscriptionManager.isPro {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("أعجبك صوت \(lockedTrack.title)؟")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(palette.textPrimary)
-                    Text("افتح مكتبة الـ \(mixer.tracks.count) صوتاً استوديو بدون توقف مع دمج غير محدود.")
+        if let lockedTrack = mixer.lastPreviewedLockedTrack, !subscriptionManager.isPro, !adManager.isTrackTemporarilyUnlocked(lockedTrack.id) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("أعجبك صوت \(lockedTrack.title)؟")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(palette.textPrimary)
+                        Text("افتح الصوت الآن بإعلان قصير أو اشترك في مدار برو بدون إعلانات.")
+                            .font(.caption2)
+                            .foregroundStyle(palette.textSecondary)
+                    }
+                    Spacer()
+                }
+                HStack(spacing: 8) {
+                    Button {
+                        adManager.unlockTrackViaRewardedInterstitial(
+                            trackID: lockedTrack.id,
+                            isPro: subscriptionManager.isPro
+                        ) {
+                            _ = mixer.toggleTrack(lockedTrack, isPro: true)
+                            mixer.dismissLockedPreviewBanner()
+                        }
+                    } label: {
+                        Label("افتح بإعلان قصير", systemImage: "play.rectangle.fill")
+                            .font(.caption.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(Capsule().fill(palette.mintSurface))
+                            .foregroundStyle(palette.accentGold)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        showPaywall = true
+                    } label: {
+                        Text("مدار برو (بلا إعلانات)")
+                            .font(.caption.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(Capsule().fill(palette.accentGold))
+                            .foregroundStyle(palette.onAccent)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if let adMsg = adManager.lastStatusMessage {
+                    Text(adMsg)
                         .font(.caption2)
-                        .foregroundStyle(palette.textSecondary)
+                        .foregroundStyle(palette.accentBlue)
                 }
-                Spacer()
-                Button {
-                    showPaywall = true
-                } label: {
-                    Text("مدار برو")
-                        .font(.caption.bold())
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(palette.accentGold))
-                        .foregroundStyle(palette.onAccent)
-                }
-                .buttonStyle(.plain)
             }
             .madarCard(palette, cornerRadius: 20)
         }
@@ -543,7 +572,8 @@ struct SleepMixerView: View {
     private var tracksGridSection: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
             ForEach(visibleTracks) { track in
-                let unlocked = track.isFree || subscriptionManager.isPro
+                let tempUnlocked = adManager.isTrackTemporarilyUnlocked(track.id)
+                let unlocked = track.isFree || subscriptionManager.isPro || tempUnlocked
                 let active = mixer.isTrackActive(track.id)
                 let previewing = mixer.isPreviewing(track.id)
                 let downloading = mixer.isDownloading(track.id)
@@ -646,7 +676,7 @@ struct SleepMixerView: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     if unlocked {
-                        let ok = mixer.toggleTrack(track, isPro: subscriptionManager.isPro)
+                        let ok = mixer.toggleTrack(track, isPro: subscriptionManager.isPro || tempUnlocked)
                         if !ok && !subscriptionManager.isPro { showPaywall = true }
                         CoreHapticsEngine.shared.playLightTap()
                     } else {

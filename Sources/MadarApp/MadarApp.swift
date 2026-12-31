@@ -13,6 +13,7 @@ struct MadarApp: App {
     @State private var articlesService = MadarArticlesService()
     @State private var remoteSections = RemoteSectionsService()
     @State private var dailyZodiacService = DailyZodiacService()
+    @State private var adManager = MadarAdMobService()
 
     var body: some Scene {
         WindowGroup {
@@ -27,6 +28,7 @@ struct MadarApp: App {
                 .environment(articlesService)
                 .environment(remoteSections)
                 .environment(dailyZodiacService)
+                .environment(adManager)
                 .environment(\.layoutDirection, .rightToLeft)
                 .preferredColorScheme(themeManager.preferredColorScheme)
         }
